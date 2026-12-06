@@ -1,0 +1,2999 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CramMaster — Ứng Dụng Ôn Thi Cấp Tốc</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            night: {
+              bg: '#0f172a',
+              card: '#1e293b',
+              elevated: '#263349',
+              border: '#334155',
+              text: '#f1f5f9',
+              muted: '#94a3b8',
+            },
+            brand: {
+              accent: '#38bdf8',
+              success: '#22c55e',
+              danger: '#ef4444',
+              warning: '#f59e0b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg-main: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-elevated: #f8fafc;
+      --border-color: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+    }
+
+    html.dark {
+      --bg-main: #0f172a;
+      --bg-card: #1e293b;
+      --bg-elevated: #273549;
+      --border-color: #334155;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+      overflow-x: hidden;
+    }
+
+    .app-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .app-elevated {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+    }
+
+    .text-main {
+      color: var(--text-main);
+    }
+
+    .text-muted {
+      color: var(--text-muted);
+    }
+
+    .border-app {
+      border-color: var(--border-color);
+    }
+
+    /* 3D Flashcard Flip */
+    .perspective-1200 {
+      perspective: 1200px;
+    }
+
+    .flashcard-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .flashcard-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .flashcard-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-radius: 1.25rem;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      box-shadow: 0 20px 35px -15px rgba(0, 0, 0, 0.35);
+    }
+
+    .flashcard-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.55);
+    }
+
+    /* Hide scrollbar on mobile horizontal chapter strip */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes pulseBorder {
+      0%, 100% { border-color: #ef4444; }
+      50% { border-color: rgba(239, 68, 68, 0.35); }
+    }
+    .urgent-pulse {
+      animation: pulseBorder 1.2s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- FIXED STICKY HEADER -->
+  <header id="app-header" class="sticky top-0 z-40 app-card border-b backdrop-blur-md bg-opacity-95">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3">
+      <!-- Top Row: Course Title, Countdown & Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <!-- Course Title -->
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center shrink-0 text-sky-400">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400">CramMaster</span>
+              <span id="header-chapter-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-500/15 text-muted font-medium hidden sm:inline-block">3 chương</span>
+            </div>
+            <h1 id="header-course-title" class="text-sm sm:text-base font-bold truncate text-main" title="Tên học phần">
+              Pháp luật đại cương
+            </h1>
+          </div>
+        </div>
+
+        <!-- Countdown Pill (Clickable to set Exam Date) -->
+        <button id="countdown-trigger" type="button" onclick="openExamDateModal()"
+          class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl app-elevated hover:border-sky-400/60 transition text-left group order-3 sm:order-2 w-full sm:w-auto justify-between sm:justify-start">
+          <div class="flex items-center gap-2">
+            <span class="text-amber-400 shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+              </svg>
+            </span>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span id="countdown-display" class="font-mono text-xs sm:text-sm font-bold text-sky-400">03 Ngày : 00 Giờ : 00 Phút</span>
+                <span class="text-[10px] text-muted underline group-hover:text-sky-400">Đặt lịch</span>
+              </div>
+              <p id="countdown-advice" class="text-[11px] text-muted truncate max-w-[270px] sm:max-w-[320px]">
+                Lộ trình ổn định: Duy trì ôn tập đều đặn.
+              </p>
+            </div>
+          </div>
+        </button>
+
+        <!-- Action Buttons: Theme Toggle & Import JSON -->
+        <div class="flex items-center gap-2 order-2 sm:order-3 shrink-0">
+          <button id="theme-toggle-btn" type="button" onclick="toggleTheme()" aria-label="Chuyển đổi giao diện Sáng/Tối"
+            class="p-2.5 rounded-xl app-elevated hover:border-sky-400/60 transition text-muted hover:text-main" title="Đổi giao diện Sáng / Tối">
+            <!-- Sun Icon (shown in dark mode) -->
+            <svg id="icon-sun" class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+            </svg>
+            <!-- Moon Icon (shown in light mode) -->
+            <svg id="icon-moon" class="w-5 h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </button>
+
+          <button type="button" onclick="openJsonModal()"
+            class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs sm:text-sm shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+            </svg>
+            <span>Nạp dữ liệu JSON</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Row: Overall Progress Bar -->
+      <div class="mt-2.5 pt-2 border-t border-app grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-6 text-xs">
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <span class="text-muted font-medium">Tiến độ thuộc chương</span>
+            <span id="progress-chapters-text" class="font-mono font-bold text-green-400">0% (0/3 chương)</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-700/40 overflow-hidden">
+            <div id="progress-chapters-bar" class="h-full bg-green-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <span class="text-muted font-medium">Trắc nghiệm đã làm đúng</span>
+            <span id="progress-mcqs-text" class="font-mono font-bold text-sky-400">0 / 15 câu đúng</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-700/40 overflow-hidden">
+            <div id="progress-mcqs-bar" class="h-full bg-sky-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN 4-TAB NAVIGATION BAR (Hidden during active Exam Focus Mode) -->
+    <nav id="main-nav" class="border-t border-app bg-opacity-95">
+      <div class="max-w-7xl mx-auto px-2 sm:px-6 grid grid-cols-4 gap-1 py-1.5">
+        <button type="button" data-tab="tab1" onclick="switchTab('tab1')"
+          class="tab-btn flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition min-h-[46px]">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+          </svg>
+          <span class="truncate">Kiến thức 3 tầng</span>
+        </button>
+
+        <button type="button" data-tab="tab2" onclick="switchTab('tab2')"
+          class="tab-btn flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition min-h-[46px]">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/>
+          </svg>
+          <span class="truncate">Flashcard</span>
+        </button>
+
+        <button type="button" data-tab="tab3" onclick="switchTab('tab3')"
+          class="tab-btn flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition min-h-[46px]">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+          </svg>
+          <span class="truncate">Phòng thi thử</span>
+        </button>
+
+        <button type="button" data-tab="tab4" onclick="switchTab('tab4')"
+          class="tab-btn relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition min-h-[46px]">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+          </svg>
+          <span class="truncate">Kho câu sai</span>
+          <span id="nav-mistake-badge" class="hidden px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-red-500 text-white">0</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- MAIN CONTENT WORKSPACE -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: BẢN ĐỒ KIẾN THỨC & TÓM TẮT 3 TẦNG                   -->
+    <!-- ========================================================= -->
+    <section id="view-tab1" class="tab-view">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left Sidebar (Desktop) / Compact Selector (Mobile) -->
+        <aside class="lg:col-span-4 app-card rounded-2xl p-3 sm:p-4 lg:sticky lg:top-36">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-muted">Bản đồ chương học</h2>
+            <span class="text-[11px] text-muted">Bấm nhãn để đổi trạng thái</span>
+          </div>
+          <div id="chapter-list-container" class="flex lg:flex-col gap-2.5 overflow-x-auto lg:overflow-x-visible no-scrollbar pb-1 lg:pb-0">
+            <!-- Populated dynamically -->
+          </div>
+        </aside>
+
+        <!-- Main Chapter Content Area -->
+        <div class="lg:col-span-8 space-y-5">
+          <div id="chapter-detail-container" class="app-card rounded-2xl p-4 sm:p-6">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Comparisons & Pitfalls Section -->
+          <div id="chapter-pitfalls-container" class="app-card rounded-2xl p-4 sm:p-6">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: FLASHCARD THÔNG MINH (VÒNG LẶP GHI NHỚ)            -->
+    <!-- ========================================================= -->
+    <section id="view-tab2" class="tab-view hidden">
+      <div class="max-w-3xl mx-auto space-y-4">
+        <!-- Top Filter & Session Progress Bar -->
+        <div class="app-card rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 flex-1">
+            <label for="fc-chapter-filter" class="text-xs font-bold uppercase tracking-wider text-muted shrink-0">Phạm vi:</label>
+            <select id="fc-chapter-filter" onchange="onFlashcardFilterChange()"
+              class="w-full sm:w-auto flex-1 px-3 py-2 rounded-xl app-elevated text-sm font-medium text-main focus:outline-none focus:border-sky-400">
+            </select>
+          </div>
+          <div class="flex items-center justify-between sm:justify-end gap-3 text-xs">
+            <span id="fc-queue-counter" class="font-mono font-semibold text-sky-400">Còn lại: 0 thẻ</span>
+            <button type="button" onclick="resetFlashcardSession()"
+              class="px-3 py-1.5 rounded-lg app-elevated hover:border-sky-400/60 text-muted hover:text-main font-medium transition">
+              Học lại phiên
+            </button>
+          </div>
+        </div>
+
+        <!-- Flashcard Interactive Stage -->
+        <div id="fc-stage-container">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Keyboard Shortcut Legend -->
+        <div class="hidden sm:flex items-center justify-center gap-6 text-xs text-muted pt-1">
+          <span><kbd class="px-2 py-1 rounded app-elevated font-mono text-[11px]">Space</kbd> Lật thẻ</span>
+          <span><kbd class="px-2 py-1 rounded app-elevated font-mono text-[11px]">←</kbd> Chưa nhớ (Ôn lại)</span>
+          <span><kbd class="px-2 py-1 rounded app-elevated font-mono text-[11px]">→</kbd> Đã nhớ</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: PHÒNG THI THỬ ÁP LỰC THỜI GIAN (EXAM SIMULATOR)     -->
+    <!-- ========================================================= -->
+    <section id="view-tab3" class="tab-view hidden">
+      <!-- 3A. Exam Configuration Screen -->
+      <div id="exam-setup-view" class="max-w-3xl mx-auto app-card rounded-2xl p-5 sm:p-7 space-y-6">
+        <div class="border-b border-app pb-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Exam Simulator</span>
+          <h2 class="text-xl sm:text-2xl font-bold mt-1">Cấu hình phòng thi thử áp lực thời gian</h2>
+          <p class="text-sm text-muted mt-1">Đáp án và giải thích bị khóa hoàn toàn cho đến khi nộp bài. Mọi câu làm sai sẽ tự động chuyển vào Kho câu sai.</p>
+        </div>
+
+        <!-- Chapter Scope Multi-select -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-sm font-bold">1. Chọn phạm vi chương thi</label>
+            <button type="button" onclick="toggleAllExamChapters()" class="text-xs font-semibold text-sky-400 hover:underline">
+              Chọn / Bỏ chọn tất cả
+            </button>
+          </div>
+          <div id="exam-chapter-checkboxes" class="grid grid-cols-1 gap-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Question Count -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-sm font-bold">2. Số lượng câu hỏi</label>
+            <span id="exam-available-count" class="text-xs font-mono text-muted">Khả dụng: 0 câu</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2.5" id="exam-count-options">
+            <button type="button" data-count="10" onclick="selectExamCount(10)" class="exam-count-btn py-3 rounded-xl font-bold text-sm border transition">10 câu</button>
+            <button type="button" data-count="20" onclick="selectExamCount(20)" class="exam-count-btn py-3 rounded-xl font-bold text-sm border transition">20 câu</button>
+            <button type="button" data-count="40" onclick="selectExamCount(40)" class="exam-count-btn py-3 rounded-xl font-bold text-sm border transition">40 câu</button>
+            <button type="button" data-count="all" onclick="selectExamCount('all')" class="exam-count-btn py-3 rounded-xl font-bold text-sm border transition">Tất cả</button>
+          </div>
+        </div>
+
+        <!-- Time Limit -->
+        <div class="space-y-2.5">
+          <label class="text-sm font-bold block">3. Thời gian làm bài</label>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5" id="exam-time-options">
+            <button type="button" data-time="10" onclick="selectExamTime(10)" class="exam-time-btn py-3 rounded-xl font-bold text-sm border transition">10 phút</button>
+            <button type="button" data-time="15" onclick="selectExamTime(15)" class="exam-time-btn py-3 rounded-xl font-bold text-sm border transition">15 phút</button>
+            <button type="button" data-time="30" onclick="selectExamTime(30)" class="exam-time-btn py-3 rounded-xl font-bold text-sm border transition">30 phút</button>
+            <button type="button" data-time="45" onclick="selectExamTime(45)" class="exam-time-btn py-3 rounded-xl font-bold text-sm border transition">45 phút</button>
+            <button type="button" data-time="0" onclick="selectExamTime(0)" class="exam-time-btn py-3 rounded-xl font-bold text-sm border transition col-span-2 sm:col-span-1">Không giới hạn</button>
+          </div>
+        </div>
+
+        <!-- Start Exam Button -->
+        <div class="pt-2">
+          <button type="button" onclick="startExam()"
+            class="w-full py-4 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-base shadow-lg shadow-sky-500/20 transition flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <polygon points="5 3 19 12 5 21 5 3"/>
+            </svg>
+            <span>Bắt đầu làm bài thi</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3B. Active Exam Focus Mode (Single Column, Distraction-free) -->
+      <div id="exam-active-view" class="hidden max-w-3xl mx-auto space-y-4">
+        <!-- Exam Top Bar -->
+        <div id="exam-timer-bar" class="app-card rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 border-2 border-transparent">
+          <div class="flex items-center gap-3">
+            <button type="button" onclick="abortExam()" class="px-3 py-2 rounded-xl app-elevated hover:border-red-400/60 text-xs font-semibold text-muted hover:text-red-400 transition">
+              Thoát
+            </button>
+            <div>
+              <span class="text-[11px] uppercase tracking-wider text-muted font-bold block">Thời gian còn lại</span>
+              <span id="exam-live-timer" class="font-mono text-lg sm:text-xl font-extrabold text-sky-400">15:00</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <span id="exam-answered-status" class="text-xs font-mono text-muted">Đã làm: 0/10</span>
+            <button type="button" onclick="confirmSubmitExam()"
+              class="px-5 py-2.5 rounded-xl bg-green-500 hover:bg-green-400 text-slate-950 font-extrabold text-sm shadow transition">
+              Nộp bài
+            </button>
+          </div>
+        </div>
+
+        <!-- Question Navigator Palette -->
+        <div class="app-card rounded-2xl p-3.5">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-muted">Bảng câu hỏi (Nhảy nhanh)</span>
+            <span class="text-[11px] text-muted hidden sm:inline">Phím tắt: 1-4 / A-D chọn đáp án • Enter / → câu tiếp</span>
+          </div>
+          <div id="exam-question-grid" class="flex flex-wrap gap-1.5">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Current Question Card -->
+        <div id="exam-question-card" class="app-card rounded-2xl p-5 sm:p-7 space-y-5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- 3C. Exam Result & Detailed Review Screen -->
+      <div id="exam-result-view" class="hidden max-w-4xl mx-auto space-y-6">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: KHO CÂU SAI (MISTAKE BANK)                         -->
+    <!-- ========================================================= -->
+    <section id="view-tab4" class="tab-view hidden">
+      <div id="mistake-bank-container" class="max-w-4xl mx-auto space-y-5">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: NẠP DỮ LIỆU JSON / XUẤT TIẾN ĐỘ / RESET          -->
+  <!-- ========================================================= -->
+  <div id="json-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="app-card rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-app flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold">Quản lý dữ liệu học phần (JSON)</h3>
+          <p class="text-xs text-muted">Dán mã JSON từ Gemini Notebook hoặc tải lên file .json từ máy tính</p>
+        </div>
+        <button type="button" onclick="closeJsonModal()" class="p-2 rounded-xl app-elevated text-muted hover:text-main">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <!-- File Upload Box -->
+        <div class="app-elevated rounded-xl p-4 border-dashed border-2 border-app text-center">
+          <input type="file" id="json-file-input" accept=".json,application/json" class="hidden" onchange="handleJsonFileUpload(event)" />
+          <button type="button" onclick="document.getElementById('json-file-input').click()"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-500/15 text-sky-400 border border-sky-400/30 hover:bg-sky-500/25 font-semibold text-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+            </svg>
+            <span>Chọn file .JSON từ máy tính</span>
+          </button>
+          <p class="text-xs text-muted mt-2">Hỗ trợ file JSON xuất từ Gemini Notebook hoặc file sao lưu tiến độ của ứng dụng.</p>
+        </div>
+
+        <!-- Textarea Paste -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="json-paste-input" class="text-xs font-bold uppercase tracking-wider text-muted">Hoặc dán trực tiếp chuỗi JSON vào đây:</label>
+            <span class="text-[11px] text-sky-400">Tự động lọc bỏ ```json ... ```</span>
+          </div>
+          <textarea id="json-paste-input" rows="7"
+            placeholder='Dán nội dung JSON vào đây... (Kể cả khi dính thẻ ```json ở đầu và ``` ở cuối, hệ thống sẽ tự động làm sạch)'
+            class="w-full rounded-xl app-elevated p-3 font-mono text-xs text-main focus:outline-none focus:border-sky-400 resize-y"></textarea>
+        </div>
+
+        <!-- Error / Success Alert -->
+        <div id="json-modal-feedback" class="hidden rounded-xl p-3 text-xs font-medium"></div>
+
+        <!-- Primary Import Action -->
+        <button type="button" onclick="importJsonFromTextarea()"
+          class="w-full py-3.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm shadow transition">
+          Nạp & Áp dụng dữ liệu ngay
+        </button>
+
+        <!-- Export & Reset Tools -->
+        <div class="pt-3 border-t border-app flex flex-wrap items-center justify-between gap-2.5">
+          <button type="button" onclick="exportProgressJson()"
+            class="flex-1 min-w-[160px] py-2.5 px-3 rounded-xl app-elevated hover:border-green-400/60 text-green-400 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            <span>Xuất tiến độ (.JSON)</span>
+          </button>
+
+          <button type="button" onclick="restoreSampleData()"
+            class="flex-1 min-w-[160px] py-2.5 px-3 rounded-xl app-elevated hover:border-amber-400/60 text-amber-400 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+            <span>Nạp lại dữ liệu mẫu</span>
+          </button>
+
+          <button type="button" onclick="resetAllProgress()"
+            class="flex-1 min-w-[160px] py-2.5 px-3 rounded-xl app-elevated hover:border-red-400/60 text-red-400 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+            <span>Reset tiến độ học</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: CÀI ĐẶT NGÀY GIỜ THI KTHP                        -->
+  <!-- ========================================================= -->
+  <div id="exam-date-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="app-card rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-app pb-3">
+        <h3 class="text-base font-bold">Cài đặt ngày giờ thi KTHP</h3>
+        <button type="button" onclick="closeExamDateModal()" class="p-1.5 rounded-lg app-elevated text-muted hover:text-main">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <label for="exam-datetime-input" class="text-xs font-semibold text-muted block">Chọn thời điểm bắt đầu ca thi:</label>
+        <input type="datetime-local" id="exam-datetime-input"
+          class="w-full px-3.5 py-3 rounded-xl app-elevated text-sm font-mono text-main focus:outline-none focus:border-sky-400" />
+        <div class="flex gap-2">
+          <button type="button" onclick="setQuickExamOffset(24)" class="flex-1 py-2 rounded-lg app-elevated text-xs font-semibold hover:border-sky-400/60">+24 giờ (Cấp tốc)</button>
+          <button type="button" onclick="setQuickExamOffset(72)" class="flex-1 py-2 rounded-lg app-elevated text-xs font-semibold hover:border-sky-400/60">+3 ngày</button>
+          <button type="button" onclick="setQuickExamOffset(168)" class="flex-1 py-2 rounded-lg app-elevated text-xs font-semibold hover:border-sky-400/60">+7 ngày</button>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeExamDateModal()" class="px-4 py-2.5 rounded-xl app-elevated text-xs font-semibold">Hủy</button>
+        <button type="button" onclick="saveExamDateTime()" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs">Lưu lịch thi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- APPLICATION SCRIPT -->
+  <script>
+    // =========================================================================
+    // 1. BUILT-IN SAMPLE DATASET (PHÁP LUẬT ĐẠI CƯƠNG)
+    // =========================================================================
+    const SAMPLE_DATA = {
+      course_title: "Pháp luật đại cương (Học phần đại cương)",
+      chapters: [
+        {
+          id: "chap_1",
+          title: "Chương 1: Lý luận chung về Nhà nước và Pháp luật",
+          summary_30s: "- **Nhà nước** là tổ chức quyền lực chính trị đặc biệt của xã hội, có bộ máy chuyên làm nhiệm vụ cưỡng chế và quản lý xã hội.\n- Nhà nước mang 2 thuộc tính cơ bản luôn thống nhất: **Tính giai cấp** và **Tính xã hội**.\n- **5 đặc trưng của Nhà nước**: Thiết lập quyền lực công cộng đặc biệt; Phân chia dân cư theo lãnh thổ; Có chủ quyền quốc gia; Ban hành pháp luật và quản lý xã hội bằng pháp luật; Quy định và thu các loại thuế.\n- **Pháp luật** có 3 thuộc tính cốt lõi: **Tính quy phạm phổ biến**, **Tính xác định chặt chẽ về mặt hình thức**, và **Tính được bảo đảm thực hiện bằng nhà nước**.",
+          summary_detailed: "- **1. Nguồn gốc & Bản chất Nhà nước (Học thuyết Mác - Lênin)**:\n  + Nhà nước chỉ ra đời khi xã hội phát triển đến giai đoạn có **tư hữu** và **mâu thuẫn giai cấp** không thể điều hòa được.\n  + Bản chất Nhà nước gồm 2 mặt: **Tính giai cấp** (bảo vệ lợi ích giai cấp thống trị) và **Tính xã hội** (giải quyết các vấn đề chung của toàn xã hội như thủy lợi, trật tự công cộng).\n- **2. Hình thức Nhà nước** gồm 3 yếu tố hợp thành:\n  + **Hình thức chính thể**: Chính thể quân chủ (tuyệt đối, hạn chế) và Chính thể cộng hòa (cộng hòa quý tộc, cộng hòa dân chủ).\n  + **Hình thức cấu trúc**: Nhà nước đơn nhất (như Việt Nam) và Nhà nước liên bang (như Hoa Kỳ, Nga).\n  + **Chế độ chính trị**: Phương pháp dân chủ và phương pháp phản dân chủ.\n- **3. Thuộc tính của Pháp luật**:\n  + **Tính quy phạm phổ biến**: Là khuôn mẫu xử sự chung áp dụng cho mọi cá nhân, tổ chức trong phạm vi cả nước.\n  + **Tính xác định chặt chẽ về mặt hình thức**: Nội dung pháp luật được thể hiện trong các nguồn xác định (văn bản quy phạm pháp luật, tập quán pháp, tiền lệ pháp) với ngôn ngữ chính xác, rõ ràng.\n  + **Tính được bảo đảm thực hiện bằng nhà nước**: Nhà nước sử dụng sức mạnh cưỡng chế để bảo đảm pháp luật được thi hành.",
+          source_citations: [
+            {
+              source_name: "Giáo trình Pháp luật đại cương - Chương 1, Mục 1.1",
+              exact_quote: "Nhà nước là một tổ chức đặc biệt của quyền lực chính trị, một bộ máy chuyên làm nhiệm vụ cưỡng chế và thực hiện các chức năng quản lý đặc biệt nhằm duy trì trật tự xã hội, thực hiện mục đích bảo vệ địa vị của giai cấp thống trị trong xã hội."
+            },
+            {
+              source_name: "Slide bài giảng Pháp luật đại cương - Phần Văn bản áp dụng pháp luật",
+              exact_quote: "Văn bản áp dụng pháp luật do cơ quan nhà nước có thẩm quyền ban hành; mang tính cá biệt, được áp dụng 1 lần đối với cá nhân, tổ chức cụ thể; chứa đựng những quyết định cá biệt, xác định quyền và nghĩa vụ đối với cá nhân, tổ chức cụ thể."
+            }
+          ],
+          comparisons_and_pitfalls: [
+            {
+              topic: "Văn bản quy phạm pháp luật vs. Văn bản áp dụng pháp luật",
+              distinction: "Văn bản quy phạm pháp luật chứa quy tắc xử sự chung, áp dụng nhiều lần cho nhiều đối tượng. Văn bản áp dụng pháp luật mang tính cá biệt, chỉ áp dụng 1 lần cho cá nhân/tổ chức cụ thể (ví dụ: Quyết định bổ nhiệm, Bản án, Quyết định xử phạt).",
+              exam_trap: "Đề bài thường đưa tình huống Hiệu trưởng ra Quyết định bổ nhiệm/xếp lương cho một giảng viên cụ thể và hỏi đó là loại văn bản gì -> Đáp án chuẩn là Văn bản áp dụng pháp luật, KHÔNG phải văn bản quy phạm pháp luật."
+            },
+            {
+              topic: "Tính giai cấp vs. Tính xã hội của Nhà nước",
+              distinction: "Tính giai cấp bảo vệ quyền lợi giai cấp cầm quyền; Tính xã hội phục vụ lợi ích chung cộng đồng. Hai thuộc tính này luôn song song tồn tại trong mọi kiểu nhà nước.",
+              exam_trap: "Bẫy khẳng định: 'Nhà nước chủ nô, phong kiến chỉ có tính giai cấp mà không có tính xã hội' -> SAI (vẫn phải tổ chức đê điều, chống ngoại xâm)."
+            }
+          ],
+          flashcards: [
+            {
+              id: "fc_1_1",
+              front: "Theo học thuyết Mác - Lênin, hai nguyên nhân trực tiếp dẫn đến sự ra đời của Nhà nước là gì?",
+              back: "Sự xuất hiện chế độ tư hữu về tư liệu sản xuất và sự phân hóa xã hội thành các giai cấp đối kháng có mâu thuẫn không thể điều hòa được.",
+              source_ref: "Chương 1, Mục 1.1.1"
+            },
+            {
+              id: "fc_1_2",
+              front: "Hình thức Nhà nước được cấu thành từ 3 yếu tố nào?",
+              back: "1. Hình thức chính thể\n2. Hình thức cấu trúc nhà nước\n3. Chế độ chính trị",
+              source_ref: "Chương 1, Mục 1.1.2"
+            },
+            {
+              id: "fc_1_3",
+              front: "Nêu 3 thuộc tính cơ bản của Pháp luật.",
+              back: "1. Tính quy phạm phổ biến\n2. Tính xác định chặt chẽ về mặt hình thức\n3. Tính được bảo đảm thực hiện bằng nhà nước",
+              source_ref: "Chương 2, Mục 2.1.1"
+            },
+            {
+              id: "fc_1_4",
+              front: "Quyết định bổ nhiệm và xếp lương cho ông Nguyễn Văn H của Hiệu trưởng Trường Đại học X thuộc loại văn bản nào?",
+              back: "Văn bản áp dụng pháp luật (vì mang tính cá biệt, áp dụng 1 lần cho một cá nhân cụ thể).",
+              source_ref: "Tình huống Chương 2"
+            },
+            {
+              id: "fc_1_5",
+              front: "Hình thức chính thể của Nhà nước CHXHCN Việt Nam hiện nay là gì?",
+              back: "Chính thể Cộng hòa dân chủ (Cộng hòa xã hội chủ nghĩa), cấu trúc Nhà nước đơn nhất.",
+              source_ref: "Chương 1, Mục 1.2.2"
+            }
+          ],
+          mcqs: [
+            {
+              id: "mcq_1_1",
+              question: "Hiệu trưởng Trường Đại học X ra Quyết định số 02/QĐ-ĐHX về việc bổ nhiệm và xếp lương theo chức danh nghề nghiệp giảng dạy đối với ông Nguyễn Văn H. Văn bản này thuộc loại nào?",
+              options: [
+                "Văn bản áp dụng pháp luật",
+                "Văn bản quy phạm pháp luật",
+                "Văn bản hành chính thông thường không có giá trị pháp lý",
+                "Văn bản lập quy"
+              ],
+              correct_index: 0,
+              explanation: "Quyết định bổ nhiệm và xếp lương đối với ông Nguyễn Văn H mang tính cá biệt, được áp dụng một lần đối với một cá nhân cụ thể, xác định quyền và nghĩa vụ cụ thể của ông H nên đây là Văn bản áp dụng pháp luật.",
+              source_quote: "Văn bản áp dụng pháp luật: Mang tính cá biệt, được áp dụng 1 lần đối với cá nhân, tổ chức cụ thể.",
+              difficulty: "Vận dụng"
+            },
+            {
+              id: "mcq_1_2",
+              question: "Khẳng định nào sau đây KHÔNG đúng về đặc trưng của Nhà nước?",
+              options: [
+                "Nhà nước thiết lập quyền lực công cộng đặc biệt tách rời khỏi xã hội",
+                "Nhà nước phân chia dân cư theo huyết thống và tôn giáo",
+                "Nhà nước có chủ quyền quốc gia",
+                "Nhà nước quy định và thực hiện việc thu các loại thuế dưới hình thức bắt buộc"
+              ],
+              correct_index: 1,
+              explanation: "Nhà nước phân chia dân cư theo các đơn vị hành chính - lãnh thổ chứ KHÔNG phân chia theo huyết thống (đó là đặc điểm của thị tộc - bộ lạc).",
+              source_quote: "Chương 1, Mục 1.1.1: Nhà nước phân chia dân cư theo các đơn vị hành chính lãnh thổ.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_1_3",
+              question: "Thuộc tính nào của pháp luật thể hiện ở việc pháp luật là khuôn mẫu xử sự chung cho mọi cá nhân, tổ chức trong xã hội?",
+              options: [
+                "Tính xác định chặt chẽ về mặt hình thức",
+                "Tính quy phạm phổ biến",
+                "Tính được bảo đảm thực hiện bằng nhà nước",
+                "Tính giai cấp sâu sắc"
+              ],
+              correct_index: 1,
+              explanation: "Tính quy phạm phổ biến có nghĩa là các quy định của pháp luật là thước đo, khuôn mẫu hành vi mang tính bắt buộc chung đối với mọi chủ thể khi ở vào điều kiện, hoàn cảnh mà pháp luật dự liệu.",
+              source_quote: "Giáo trình Pháp luật đại cương, Chương 2, Mục 2.1.1.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_1_4",
+              question: "Hình thức Nhà nước bao gồm những yếu tố nào sau đây?",
+              options: [
+                "Hình thức chính thể, hình thức cấu trúc nhà nước và chế độ chính trị",
+                "Bộ máy nhà nước, hệ thống pháp luật và chế độ kinh tế",
+                "Cơ quan lập pháp, cơ quan hành pháp và cơ quan tư pháp",
+                "Chính thể quân chủ, chính thể cộng hòa và nhà nước đơn nhất"
+              ],
+              correct_index: 0,
+              explanation: "Hình thức nhà nước là cách thức tổ chức quyền lực nhà nước và những phương pháp để thực hiện quyền lực nhà nước, bao gồm 3 yếu tố: Hình thức chính thể, Hình thức cấu trúc nhà nước và Chế độ chính trị.",
+              source_quote: "Giáo trình Pháp luật đại cương, Chương 1, Mục 1.1.2.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_1_5",
+              question: "Khi bàn về bản chất của Nhà nước, nhận định nào sau đây là ĐÚNG?",
+              options: [
+                "Nhà nước XHCN chỉ mang tính xã hội mà không còn tính giai cấp",
+                "Nhà nước tư sản chỉ mang tính giai cấp mà không có tính xã hội",
+                "Mọi kiểu nhà nước đều có sự thống nhất giữa tính giai cấp và tính xã hội",
+                "Tính xã hội của nhà nước luôn lớn hơn tính giai cấp trong mọi giai đoạn lịch sử"
+              ],
+              correct_index: 2,
+              explanation: "Bất kỳ nhà nước nào cũng vừa là bộ máy trấn áp của giai cấp thống trị (tính giai cấp), vừa là tổ chức quản lý các công việc chung của toàn xã hội (tính xã hội).",
+              source_quote: "Giáo trình Pháp luật đại cương, Chương 1, Mục 1.1.1.",
+              difficulty: "Trung bình"
+            }
+          ]
+        },
+        {
+          id: "chap_2",
+          title: "Chương 2: Quy phạm pháp luật, Quan hệ pháp luật & Vi phạm pháp luật",
+          summary_30s: "- **Cơ cấu quy phạm pháp luật (QPPL)** gồm 3 bộ phận: **Giả định** (ai? khi nào?), **Quy định** (được làm gì/phải làm gì?), **Chế tài** (hậu quả bất lợi nếu vi phạm).\n- Một QPPL **không nhất thiết** phải có đủ cả 3 bộ phận và trật tự **không cố định**; một QPPL có thể trình bày trong nhiều điều luật khác nhau.\n- **Quan hệ pháp luật** gồm 3 yếu tố: **Chủ thể**, **Nội dung** (quyền & nghĩa vụ pháp lý), và **Khách thể**.\n- **Vi phạm pháp luật** có 4 dấu hiệu: Hành vi xác định của con người; Trái pháp luật; Có lỗi (cố ý hoặc vô ý); Do chủ thể có năng lực trách nhiệm pháp lý thực hiện.",
+          summary_detailed: "- **1. Quy phạm pháp luật (QPPL)**:\n  + **Giả định**: Xác định chủ thể, hoàn cảnh, điều kiện chịu sự tác động của QPPL.\n  + **Quy định**: Nêu quy tắc xử sự bắt buộc (cấm đoán, bắt buộc, cho phép).\n  + **Chế tài**: Biện pháp tác động của Nhà nước dự kiến áp dụng đối với chủ thể không thực hiện đúng phần Quy định.\n  + *Lưu ý*: Một điều luật có thể chứa nhiều QPPL, hoặc một QPPL có thể được trình bày rải rác ở nhiều điều luật khác nhau.\n- **2. Quan hệ pháp luật (QHPL)**:\n  + **Năng lực chủ thể** = **Năng lực pháp luật** (có từ khi sinh ra) + **Năng lực hành vi** (đạt được khi đến độ tuổi và có khả năng nhận thức, điều khiển hành vi).\n  + **Sự kiện pháp lý**: Gồm **Sự biến pháp lý** (không phụ thuộc ý chí con người: thiên tai, cái chết tự nhiên) và **Hành vi pháp lý** (hành động hoặc không hành động theo ý chí con người).\n- **3. Vi phạm pháp luật & Trách nhiệm pháp lý**:\n  + Cấu thành VPPL gồm 4 mặt: **Mặt khách quan** (hành vi trái PL, hậu quả, quan hệ nhân quả), **Mặt chủ quan** (lỗi cố ý/vô ý, động cơ, mục đích), **Chủ thể**, **Khách thể**.\n  + Có 4 loại trách nhiệm pháp lý tương ứng: **Hình sự, Hành chính, Dân sự, Kỷ luật**.",
+          source_citations: [
+            {
+              source_name: "Giáo trình Pháp luật đại cương - Chương 3: Quy phạm pháp luật",
+              exact_quote: "Một quy phạm pháp luật có thể được trình bày trong nhiều điều luật khác nhau; trật tự các bộ phận Giả định - Quy định - Chế tài trong một quy phạm pháp luật có thể thay đổi linh hoạt và không bắt buộc phải có đủ cả 3 bộ phận."
+            },
+            {
+              source_name: "Giáo trình Pháp luật đại cương - Chương 8, Mục 8.3.2 & Nghị định 123/2021/NĐ-CP",
+              exact_quote: "Hành vi không đội mũ bảo hiểm khi tham gia giao thông đường bộ bị phạt tiền từ 400.000 đến 600.000 đồng là hình thức áp dụng chế tài hành chính."
+            }
+          ],
+          comparisons_and_pitfalls: [
+            {
+              topic: "Cấu trúc 3 bộ phận của Quy phạm pháp luật",
+              distinction: "Về mặt logic khoa học, QPPL có 3 phần: Giả định, Quy định, Chế tài. Tuy nhiên, khi thể hiện trong điều luật thực tế, các bộ phận này có thể đảo trật tự hoặc khuyết một bộ phận (dẫn chiếu sang điều khác).",
+              exam_trap: "Bẫy câu hỏi: 'Một quy phạm pháp luật luôn phải có đủ 3 bộ phận Giả định - Quy định - Chế tài và luôn sắp xếp theo đúng thứ tự đó' -> SAI hoàn toàn!"
+            },
+            {
+              topic: "Năng lực pháp luật vs. Năng lực hành vi của cá nhân",
+              distinction: "Năng lực pháp luật của cá nhân có từ khi người đó sinh ra và chấm dứt khi người đó chết. Năng lực hành vi chỉ xuất hiện khi cá nhân đạt độ tuổi nhất định và có khả năng nhận thức.",
+              exam_trap: "Đừng nhầm lẫn trẻ sơ sinh đã có đầy đủ năng lực hành vi dân sự — trẻ sơ sinh chỉ có năng lực pháp luật!"
+            }
+          ],
+          flashcards: [
+            {
+              id: "fc_2_1",
+              front: "Ba bộ phận cấu thành của một Quy phạm pháp luật là gì?",
+              back: "1. Giả định\n2. Quy định\n3. Chế tài",
+              source_ref: "Chương 3, Giáo trình PLĐC"
+            },
+            {
+              id: "fc_2_2",
+              front: "Năng lực pháp luật của cá nhân xuất hiện và chấm dứt khi nào?",
+              back: "Có từ khi người đó sinh ra và chấm dứt khi người đó chết.",
+              source_ref: "Chương 2, Mục 2.1.4"
+            },
+            {
+              id: "fc_2_3",
+              front: "Sự kiện pháp lý được chia thành hai loại nào?",
+              back: "1. Sự biến pháp lý (xảy ra ngoài ý chí con người, như bão lũ, chết tự nhiên)\n2. Hành vi pháp lý (xảy ra theo ý chí con người: hành động hoặc không hành động)",
+              source_ref: "Chương 2, Mục 2.1.4"
+            },
+            {
+              id: "fc_2_4",
+              front: "Bốn yếu tố cấu thành của Vi phạm pháp luật gồm những gì?",
+              back: "1. Mặt khách quan\n2. Mặt chủ quan\n3. Chủ thể\n4. Khách thể",
+              source_ref: "Chương 2, Mục 2.1.6"
+            },
+            {
+              id: "fc_2_5",
+              front: "Hành vi không đội mũ bảo hiểm khi đi xe máy bị CSGT phạt tiền áp dụng loại chế tài nào?",
+              back: "Chế tài hành chính (xử phạt vi phạm hành chính).",
+              source_ref: "Chương 8, Mục 8.3.2"
+            }
+          ],
+          mcqs: [
+            {
+              id: "mcq_2_1",
+              question: "Khẳng định nào sau đây là ĐÚNG về quy phạm pháp luật?",
+              options: [
+                "Một quy phạm pháp luật có thể được trình bày trong nhiều điều luật khác nhau",
+                "Chế tài luôn là hình phạt tù đối với chủ thể không tuân thủ mệnh lệnh của nhà nước",
+                "Một quy phạm pháp luật bắt buộc phải có đủ 3 bộ phận cấu thành: Giả định - Quy định - Chế tài",
+                "Trật tự các bộ phận trong quy phạm pháp luật luôn được sắp xếp theo thứ tự Giả định - Quy định - Chế tài"
+              ],
+              correct_index: 0,
+              explanation: "Một quy phạm pháp luật không nhất thiết gói gọn trong một điều luật mà có thể được trình bày ở nhiều điều luật khác nhau; trật tự các bộ phận cũng có thể đảo ngược và không phải QPPL nào cũng thể hiện đủ cả 3 bộ phận.",
+              source_quote: "Tham khảo: Chương 3. Quy phạm pháp luật - Giáo trình Pháp luật đại cương.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_2_2",
+              question: "Anh A điều khiển xe mô tô không đội mũ bảo hiểm và bị Cảnh sát giao thông lập biên bản phạt tiền 500.000 đồng. Biện pháp này thuộc loại chế tài nào?",
+              options: [
+                "Chế tài hình sự",
+                "Chế tài hành chính",
+                "Chế tài dân sự",
+                "Chế tài kỷ luật"
+              ],
+              correct_index: 1,
+              explanation: "Hành vi không đội mũ bảo hiểm khi tham gia giao thông là vi phạm hành chính, do đó bị áp dụng chế tài hành chính theo Nghị định xử phạt vi phạm hành chính trong lĩnh vực giao thông đường bộ.",
+              source_quote: "Giáo trình Pháp luật đại cương, Chương 8, Mục 8.3.2 Trách nhiệm hành chính.",
+              difficulty: "Vận dụng"
+            },
+            {
+              id: "mcq_2_3",
+              question: "Chủ thể của quan hệ pháp luật bao gồm cá nhân và tổ chức có đủ điều kiện gì?",
+              options: [
+                "Chỉ cần có năng lực pháp luật",
+                "Chỉ cần đủ 18 tuổi trở lên",
+                "Có năng lực chủ thể (gồm năng lực pháp luật và năng lực hành vi)",
+                "Phải có tài sản riêng độc lập"
+              ],
+              correct_index: 2,
+              explanation: "Để trở thành chủ thể của quan hệ pháp luật, cá nhân hoặc tổ chức phải có năng lực chủ thể, bao gồm hai yếu tố cấu thành là năng lực pháp luật và năng lực hành vi.",
+              source_quote: "Giáo trình Pháp luật đại cương, Chương 2, Mục 2.1.4.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_2_4",
+              question: "Yếu tố 'Lỗi' (cố ý hoặc vô ý) thuộc bộ phận cấu thành nào của vi phạm pháp luật?",
+              options: [
+                "Mặt khách quan của vi phạm pháp luật",
+                "Mặt chủ quan của vi phạm pháp luật",
+                "Khách thể của vi phạm pháp luật",
+                "Chủ thể của vi phạm pháp luật"
+              ],
+              correct_index: 1,
+              explanation: "Mặt chủ quan của vi phạm pháp luật là trạng thái tâm lý bên trong của chủ thể khi thực hiện hành vi trái pháp luật, bao gồm: Lỗi (cố ý trực tiếp, cố ý gián tiếp, vô ý vì quá tự tin, vô ý do cẩu thả), động cơ và mục đích.",
+              source_quote: "Giáo trình Pháp luật đại cương, Chương 2, Mục 2.1.6.",
+              difficulty: "Trung bình"
+            },
+            {
+              id: "mcq_2_5",
+              question: "Sự kiện nào sau đây được coi là 'Sự biến pháp lý'?",
+              options: [
+                "Hai bên ký kết hợp đồng mua bán nhà ở",
+                "Một người lập di chúc để lại tài sản cho con",
+                "Trận bão lớn làm sập kho hàng được bảo hiểm dẫn đến phát sinh nghĩa vụ bồi thường bảo hiểm",
+                "Cơ quan thuế ra quyết định truy thu thuế doanh nghiệp"
+              ],
+              correct_index: 2,
+              explanation: "Sự biến pháp lý là những hiện tượng tự nhiên xảy ra nằm ngoài ý chí chủ quan của con người nhưng được pháp luật gắn với việc làm phát sinh, thay đổi hoặc chấm dứt quan hệ pháp luật.",
+              source_quote: "Giáo trình Pháp luật đại cương, Chương 2, Mục 2.1.4.",
+              difficulty: "Trung bình"
+            }
+          ]
+        },
+        {
+          id: "chap_3",
+          title: "Chương 3: Một số ngành luật cơ bản & Quyền con người",
+          summary_30s: "- **Luật Dân sự**: Phương pháp điều chỉnh đặc trưng là **bình đẳng, thỏa thuận, tự định đoạt**. Hàng thừa kế thứ nhất gồm: vợ, chồng, cha đẻ, mẹ đẻ, cha nuôi, mẹ nuôi, con đẻ, con nuôi của người chết.\n- **Luật Hành chính**: Điều chỉnh các **quan hệ quản lý hành chính nhà nước** bằng phương pháp **mệnh lệnh - phục tùng**.\n- **Luật Hình sự**: Quy định về tội phạm và hình phạt. **Cải tạo không giam giữ** là **hình phạt chính** đối với người phạm tội.\n- **Luật Phòng, chống tham nhũng**: Người có nghĩa vụ kê khai phải kê khai tài sản, thu nhập của **bản thân, vợ hoặc chồng, con chưa thành niên**.",
+          summary_detailed: "- **1. Luật Dân sự (BLDS 2015)**:\n  + **Phương pháp điều chỉnh**: Bình đẳng về địa vị pháp lý, tự do thỏa thuận, tự định đoạt và tự chịu trách nhiệm bằng tài sản.\n  + **Thừa kế theo pháp luật (Điều 651 BLDS 2015)**:\n    * *Hàng thừa kế thứ nhất*: Vợ, chồng, cha đẻ, mẹ đẻ, cha nuôi, mẹ nuôi, con đẻ, con nuôi của người chết (không phân biệt con trong giá thú hay ngoài giá thú).\n    * *Lưu ý*: Con dâu, con rể **không** thuộc hàng thừa kế thứ nhất.\n- **2. Luật Hành chính**:\n  + **Đối tượng điều chỉnh**: Các quan hệ xã hội phát sinh trong hoạt động quản lý hành chính nhà nước.\n  + **Phương pháp điều chỉnh**: Mệnh lệnh đơn phương (quyền uy - phục tùng).\n- **3. Luật Hình sự (BLHS 2015, sửa đổi 2017)**:\n  + **Hình phạt chính đối với cá nhân (Điều 32)**: Cảnh cáo, Phạt tiền, Cải tạo không giam giữ, Trục xuất, Tù có thời hạn, Tù chung thân, Tử hình.\n  + **Hình phạt chính đối với pháp nhân thương mại (Điều 33)**: Phạt tiền, Đình chỉ hoạt động có thời hạn, Đình chỉ hoạt động vĩnh viễn.\n- **4. Phòng chống tham nhũng & Quyền con người**:\n  + Nghĩa vụ kê khai tài sản, thu nhập bao gồm tài sản của người kê khai, của **vợ hoặc chồng** và **con chưa thành niên**.\n  + **Quyền con người & AI**: Phát triển và sử dụng AI phải lấy con người làm trung tâm, bảo đảm minh bạch, trách nhiệm giải trình và không vượt qua tầm kiểm soát của con người.",
+          source_citations: [
+            {
+              source_name: "Điều 651 Bộ luật Dân sự 2015 & Giáo trình Pháp luật đại cương, Chương 6, Mục 6.5.3",
+              exact_quote: "Hàng thừa kế thứ nhất gồm: vợ, chồng, cha đẻ, mẹ đẻ, cha nuôi, mẹ nuôi, con đẻ, con nuôi của người chết. Những người thừa kế cùng hàng được hưởng phần di sản bằng nhau."
+            },
+            {
+              source_name: "Tài liệu dùng trong giảng dạy về Quyền con người tại các cơ sở GDĐH (2025), Mục 1.6.2",
+              exact_quote: "Phát triển, cung cấp, triển khai sử dụng AI phải phục vụ sự thịnh vượng và hạnh phúc của con người, lấy con người làm trung tâm... bảo đảm minh bạch, trách nhiệm giải trình, khả năng giải thích được; bảo đảm không vượt qua tầm kiểm soát của con người."
+            }
+          ],
+          comparisons_and_pitfalls: [
+            {
+              topic: "Phương pháp điều chỉnh Luật Dân sự vs. Luật Hành chính",
+              distinction: "Luật Dân sự dựa trên sự bình đẳng, thỏa thuận, tự định đoạt giữa các bên. Luật Hành chính dựa trên quan hệ mệnh lệnh - phục tùng (bất bình đẳng về ý chí giữa cơ quan quản lý và đối tượng bị quản lý).",
+              exam_trap: "Đừng nhầm phương pháp quyền uy/mệnh lệnh sang Luật Dân sự."
+            },
+            {
+              topic: "Đối tượng thuộc Hàng thừa kế thứ nhất (Điều 651 BLDS 2015)",
+              distinction: "Chỉ tính quan hệ hôn nhân (vợ/chồng), quan hệ huyết thống trực hệ (cha mẹ đẻ - con đẻ, kể cả con ngoài giá thú) và quan hệ nuôi dưỡng hợp pháp (cha mẹ nuôi - con nuôi).",
+              exam_trap: "Bẫy kinh điển: Đề hỏi 'Hàng thừa kế thứ nhất KHÔNG gồm ai?' với các đáp án: Vợ chồng, Bố mẹ nuôi, Con ngoài giá thú, Con dâu -> Con dâu (và con rể) KHÔNG thuộc hàng thừa kế thứ nhất!"
+            }
+          ],
+          flashcards: [
+            {
+              id: "fc_3_1",
+              front: "Phương pháp điều chỉnh đặc trưng của Luật Dân sự là gì?",
+              back: "Bình đẳng, thỏa thuận, tự định đoạt.",
+              source_ref: "Chương 6, Mục 6.1.2"
+            },
+            {
+              id: "fc_3_2",
+              front: "Hàng thừa kế thứ nhất theo Điều 651 Bộ luật Dân sự 2015 gồm những ai?",
+              back: "Vợ, chồng, cha đẻ, mẹ đẻ, cha nuôi, mẹ nuôi, con đẻ, con nuôi của người chết.",
+              source_ref: "Điều 651 BLDS 2015"
+            },
+            {
+              id: "fc_3_3",
+              front: "Đối tượng điều chỉnh của Luật Hành chính là gì?",
+              back: "Các quan hệ quản lý hành chính nhà nước.",
+              source_ref: "Chương 4, Mục 4.1.2"
+            },
+            {
+              id: "fc_3_4",
+              front: "Theo Điều 32 BLHS 2015, 'Cải tạo không giam giữ' là hình phạt chính hay hình phạt bổ sung?",
+              back: "Hình phạt chính (áp dụng đối với người phạm tội).",
+              source_ref: "Điều 32 BLHS 2015"
+            },
+            {
+              id: "fc_3_5",
+              front: "Người có nghĩa vụ kê khai tài sản, thu nhập phải kê khai tài sản của những ai?",
+              back: "Của bản thân mình, của vợ hoặc chồng, và của con chưa thành niên theo quy định của Luật Phòng, chống tham nhũng.",
+              source_ref: "Chương 9, Luật PCTN 2018"
+            }
+          ],
+          mcqs: [
+            {
+              id: "mcq_3_1",
+              question: "Hàng thừa kế thứ nhất của người chết KHÔNG gồm người nào sau đây?",
+              options: [
+                "Con dâu",
+                "Vợ chồng",
+                "Bố mẹ nuôi",
+                "Con ngoài giá thú"
+              ],
+              correct_index: 0,
+              explanation: "Theo khoản 1 Điều 651 Bộ luật Dân sự 2015, hàng thừa kế thứ nhất gồm: vợ, chồng, cha đẻ, mẹ đẻ, cha nuôi, mẹ nuôi, con đẻ (bao gồm cả con trong giá thú và con ngoài giá thú), con nuôi của người chết. Con dâu không thuộc hàng thừa kế thứ nhất.",
+              source_quote: "Giáo trình Pháp luật đại cương, Chương 6, Mục 6.5.3; Điều 651 Bộ luật Dân sự 2015.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_3_2",
+              question: "Phương pháp điều chỉnh của Luật Dân sự có đặc trưng là gì?",
+              options: [
+                "Cưỡng chế, phục tùng",
+                "Bình đẳng, thỏa thuận, tự định đoạt",
+                "Quyền uy tuyệt đối",
+                "Mệnh lệnh, phục tùng"
+              ],
+              correct_index: 1,
+              explanation: "Các chủ thể tham gia quan hệ pháp luật dân sự có địa vị pháp lý bình đẳng với nhau, tự do ý chí thỏa thuận và tự định đoạt quyền, nghĩa vụ của mình trong khuôn khổ pháp luật.",
+              source_quote: "Giáo trình Pháp luật đại cương, Chương 6, Mục 6.1.2. Phương pháp điều chỉnh của Luật Dân sự.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_3_3",
+              question: "Đối tượng điều chỉnh của Luật Hành chính là gì?",
+              options: [
+                "Quan hệ thương mại",
+                "Quan hệ lao động",
+                "Quan hệ dân sự",
+                "Quan hệ quản lý hành chính nhà nước"
+              ],
+              correct_index: 3,
+              explanation: "Luật Hành chính là ngành luật điều chỉnh các quan hệ xã hội phát sinh trong quá trình tổ chức và thực hiện hoạt động chấp hành - điều hành (quản lý hành chính nhà nước).",
+              source_quote: "Giáo trình Pháp luật đại cương, Chương 4, Mục 4.1.2.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_3_4",
+              question: "Cải tạo không giam giữ là hình thức nào dưới đây trong Luật Hình sự Việt Nam?",
+              options: [
+                "Hình phạt chính",
+                "Hình phạt bổ sung",
+                "Biện pháp xử phạt hành chính",
+                "Biện pháp tư pháp khác"
+              ],
+              correct_index: 0,
+              explanation: "Theo Điều 32 Bộ luật Hình sự 2015 (sửa đổi, bổ sung 2017), cải tạo không giam giữ là một trong 7 hình phạt chính áp dụng đối với người phạm tội.",
+              source_quote: "Giáo trình Pháp luật đại cương, Chương 7, Mục 7.3.2; Điều 32 BLHS 2015.",
+              difficulty: "Trung bình"
+            },
+            {
+              id: "mcq_3_5",
+              question: "Theo Luật Phòng, chống tham nhũng 2018, người có nghĩa vụ kê khai tài sản, thu nhập phải kê khai tài sản, thu nhập và biến động về tài sản, thu nhập của ai?",
+              options: [
+                "Chỉ của bản thân người kê khai",
+                "Của bản thân, của vợ hoặc chồng, con chưa thành niên",
+                "Của bản thân, của vợ hoặc chồng và tất cả các con (kể cả đã thành niên)",
+                "Của bản thân, bố mẹ đẻ và vợ hoặc chồng"
+              ],
+              correct_index: 1,
+              explanation: "Người có nghĩa vụ kê khai phải kê khai tài sản, thu nhập và biến động về tài sản, thu nhập của mình, của vợ hoặc chồng, con chưa thành niên theo quy định của Luật Phòng, chống tham nhũng.",
+              source_quote: "Giáo trình Pháp luật đại cương, Chương 9, Mục 9.2.1; Luật Phòng, chống tham nhũng 2018.",
+              difficulty: "Trung bình"
+            }
+          ]
+        }
+      ]
+    };
+
+    // =========================================================================
+    // 2. STATE MANAGEMENT & LOCALSTORAGE PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = "crammaster_app_state_v1";
+
+    function getDefaultExamDateISO() {
+      const d = new Date(Date.now() + 72 * 3600 * 1000); // +3 days default
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    let appState = {
+      theme: "dark",
+      activeTab: "tab1",
+      courseData: JSON.parse(JSON.stringify(SAMPLE_DATA)),
+      examDateTime: getDefaultExamDateISO(),
+      chapterStatus: {},       // { [chapId]: 'not_started' | 'reviewing' | 'mastered' }
+      selectedChapterId: "chap_1",
+      summaryTier: "summary_30s", // 'summary_30s' | 'summary_detailed' | 'source_citations'
+      flashcardFilter: "all",
+      flashcardMastered: {},   // { [fcId]: true }
+      solvedMcqs: {},          // { [mcqId]: true }
+      mistakeBank: [],         // array of mcqId strings
+      examHistory: []          // array of past exam results
+    };
+
+    // Ephemeral session states (not saved to localStorage)
+    let fcSession = {
+      queue: [],
+      isFlipped: false,
+      totalInScope: 0,
+      rememberedInSession: 0
+    };
+
+    let examConfig = {
+      selectedChapterIds: [],
+      questionCount: 10,
+      timeLimitMinutes: 15
+    };
+
+    let activeExam = {
+      isRunning: false,
+      questions: [],       // normalized question objects with shuffled options
+      userAnswers: {},     // { [qIndex]: selectedOptionIndex }
+      currentIndex: 0,
+      secondsRemaining: 0,
+      totalSeconds: 0,
+      startTimeMs: 0,
+      timerInterval: null
+    };
+
+    let lastExamResult = null;
+    let examReviewFilter = "all"; // 'all' | 'wrong' | 'correct'
+
+    let mistakePractice = {
+      isActive: false,
+      filterChapId: "all",
+      queue: [],
+      currentIndex: 0,
+      selectedOption: null,
+      fixedCount: 0
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = {
+            ...appState,
+            ...parsed,
+            courseData: parsed.courseData && Array.isArray(parsed.courseData.chapters) && parsed.courseData.chapters.length > 0
+              ? parsed.courseData
+              : JSON.parse(JSON.stringify(SAMPLE_DATA))
+          };
+        }
+      } catch (e) {
+        console.error("Lỗi đọc localStorage:", e);
+      }
+
+      // Ensure selectedChapterId exists in current courseData
+      const chapters = appState.courseData.chapters;
+      if (!chapters.some((c) => c.id === appState.selectedChapterId)) {
+        appState.selectedChapterId = chapters[0]?.id || "";
+      }
+
+      // Initialize examConfig chapters
+      examConfig.selectedChapterIds = chapters.map((c) => c.id);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error("Lỗi lưu localStorage:", e);
+      }
+    }
+
+    // =========================================================================
+    // 3. TEXT FORMATTING & SAFE HTML UTILITIES
+    // =========================================================================
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatRichText(rawText) {
+      if (!rawText) return "";
+      // Handle both literal "\n" and escaped "\\n"
+      const normalized = String(rawText).replace(/\\n/g, "\n");
+      const lines = normalized.split("\n");
+
+      return lines
+        .map((line) => {
+          const trimmed = line.trim();
+          if (!trimmed) return '<div class="h-2"></div>';
+
+          let escaped = escapeHtml(line);
+          // Convert **bold** into strong tag
+          escaped = escaped.replace(/\*\*(.+?)\*\*/g, '<strong class="font-bold text-sky-400">$1</strong>');
+
+          // Detect sub-bullets (+ or two spaces before -)
+          if (/^\s{2,}[\-\+\*]/.test(line) || /^\+/.test(trimmed)) {
+            const content = escaped.replace(/^\s*[\-\+\*]\s*/, "");
+            return `<div class="pl-5 flex items-start gap-2 my-1"><span class="text-sky-400 font-bold select-none">•</span><span class="flex-1">${content}</span></div>`;
+          }
+
+          // Detect top-level bullets (- or • or *)
+          if (/^[\-\•\*]\s+/.test(trimmed)) {
+            const content = escaped.replace(/^\s*[\-\•\*]\s+/, "");
+            return `<div class="flex items-start gap-2.5 my-1.5"><span class="text-sky-400 font-extrabold select-none mt-0.5">▪</span><span class="flex-1">${content}</span></div>`;
+          }
+
+          return `<p class="my-1.5">${escaped}</p>`;
+        })
+        .join("");
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      const colorMap = {
+        info: "bg-slate-800 border-sky-400/50 text-slate-100",
+        success: "bg-slate-800 border-green-500/60 text-green-300",
+        warning: "bg-slate-800 border-amber-500/60 text-amber-300",
+        danger: "bg-slate-800 border-red-500/60 text-red-300"
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-semibold transition-all duration-300 transform translate-y-2 opacity-0 ${colorMap[type] || colorMap.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+
+      requestAnimationFrame(() => {
+        el.classList.remove("translate-y-2", "opacity-0");
+      });
+
+      setTimeout(() => {
+        el.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => el.remove(), 300);
+      }, 2600);
+    }
+
+    // =========================================================================
+    // 4. THEME, HEADER, COUNTDOWN & GLOBAL PROGRESS
+    // =========================================================================
+    function applyTheme() {
+      const htmlEl = document.documentElement;
+      if (appState.theme === "dark") {
+        htmlEl.classList.add("dark");
+      } else {
+        htmlEl.classList.remove("dark");
+      }
+    }
+
+    function toggleTheme() {
+      appState.theme = appState.theme === "dark" ? "light" : "dark";
+      applyTheme();
+      saveState();
+    }
+
+    function getAllMcqsWithChapter() {
+      const list = [];
+      appState.courseData.chapters.forEach((chap) => {
+        (chap.mcqs || []).forEach((mcq) => {
+          list.push({
+            ...mcq,
+            chapterId: chap.id,
+            chapterTitle: chap.title
+          });
+        });
+      });
+      return list;
+    }
+
+    function updateHeaderAndProgress() {
+      const chapters = appState.courseData.chapters || [];
+      const totalChapters = chapters.length;
+      const masteredChapters = chapters.filter((c) => appState.chapterStatus[c.id] === "mastered").length;
+      const chapPercent = totalChapters > 0 ? Math.round((masteredChapters / totalChapters) * 100) : 0;
+
+      const allMcqs = getAllMcqsWithChapter();
+      const totalMcqs = allMcqs.length;
+      const validMcqIds = new Set(allMcqs.map((m) => m.id));
+      const solvedCount = Object.keys(appState.solvedMcqs).filter((id) => validMcqIds.has(id)).length;
+      const mcqPercent = totalMcqs > 0 ? Math.round((solvedCount / totalMcqs) * 100) : 0;
+
+      document.getElementById("header-course-title").textContent = appState.courseData.course_title || "Học phần ôn thi";
+      document.getElementById("header-chapter-badge").textContent = `${totalChapters} chương`;
+
+      document.getElementById("progress-chapters-text").textContent = `${chapPercent}% (${masteredChapters}/${totalChapters} chương)`;
+      document.getElementById("progress-chapters-bar").style.width = `${chapPercent}%`;
+
+      document.getElementById("progress-mcqs-text").textContent = `${solvedCount} / ${totalMcqs} câu đúng`;
+      document.getElementById("progress-mcqs-bar").style.width = `${mcqPercent}%`;
+
+      // Update Mistake Bank badge on Tab 4
+      const validMistakes = appState.mistakeBank.filter((id) => validMcqIds.has(id));
+      if (validMistakes.length !== appState.mistakeBank.length) {
+        appState.mistakeBank = validMistakes;
+        saveState();
+      }
+      const badge = document.getElementById("nav-mistake-badge");
+      if (validMistakes.length > 0) {
+        badge.textContent = validMistakes.length;
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+
+      updateCountdownDisplay(totalChapters - masteredChapters, totalMcqs - solvedCount);
+    }
+
+    function updateCountdownDisplay(remainingChapters, remainingMcqs) {
+      const target = new Date(appState.examDateTime).getTime();
+      const now = Date.now();
+      const displayEl = document.getElementById("countdown-display");
+      const adviceEl = document.getElementById("countdown-advice");
+
+      if (isNaN(target)) {
+        displayEl.textContent = "Chưa đặt lịch thi";
+        adviceEl.textContent = "Bấm để chọn ngày giờ thi KTHP.";
+        return;
+      }
+
+      const diffMs = target - now;
+      if (diffMs <= 0) {
+        displayEl.textContent = "00 Ngày : 00 Giờ : 00 Phút";
+        displayEl.className = "font-mono text-xs sm:text-sm font-bold text-red-400";
+        adviceEl.textContent = "Đã đến giờ thi! Giữ bình tĩnh và tự tin làm bài.";
+        return;
+      }
+
+      const totalMinutes = Math.floor(diffMs / 60000);
+      const days = Math.floor(totalMinutes / (60 * 24));
+      const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+      const minutes = totalMinutes % 60;
+      const pad = (n) => String(n).padStart(2, "0");
+
+      displayEl.textContent = `${pad(days)} Ngày : ${pad(hours)} Giờ : ${pad(minutes)} Phút`;
+
+      const totalHours = diffMs / 3600000;
+      if (totalHours < 6) {
+        displayEl.className = "font-mono text-xs sm:text-sm font-bold text-red-400";
+        adviceEl.textContent = `Nước rút giờ chót! Ưu tiên cày Kho câu sai & Tóm tắt 30s.`;
+      } else if (totalHours < 24) {
+        displayEl.className = "font-mono text-xs sm:text-sm font-bold text-amber-400";
+        const chapsPerHr = Math.max(1, Math.ceil(remainingChapters / Math.max(1, Math.floor(totalHours))));
+        adviceEl.textContent = `Còn dưới 24h! Cần hoàn thành ~${chapsPerHr} chương/giờ & luyện đề.`;
+      } else if (totalHours <= 72) {
+        displayEl.className = "font-mono text-xs sm:text-sm font-bold text-sky-400";
+        const daysLeft = Math.max(1, Math.ceil(totalHours / 24));
+        const chapsPerDay = Math.max(1, Math.ceil(remainingChapters / daysLeft));
+        adviceEl.textContent = `Giai đoạn tăng tốc: Mục tiêu ~${chapsPerDay} chương/ngày + làm đề thử.`;
+      } else {
+        displayEl.className = "font-mono text-xs sm:text-sm font-bold text-green-400";
+        const daysLeft = Math.max(1, Math.ceil(totalHours / 24));
+        const chapsPerDay = Math.max(1, Math.ceil(remainingChapters / daysLeft));
+        adviceEl.textContent = `Lộ trình ổn định: Duy trì ~${chapsPerDay} chương/ngày (${remainingMcqs} câu chưa thuộc).`;
+      }
+    }
+
+    function openExamDateModal() {
+      document.getElementById("exam-datetime-input").value = appState.examDateTime || getDefaultExamDateISO();
+      const modal = document.getElementById("exam-date-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeExamDateModal() {
+      const modal = document.getElementById("exam-date-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function setQuickExamOffset(hours) {
+      const d = new Date(Date.now() + hours * 3600 * 1000);
+      const pad = (n) => String(n).padStart(2, "0");
+      document.getElementById("exam-datetime-input").value =
+        `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function saveExamDateTime() {
+      const val = document.getElementById("exam-datetime-input").value;
+      if (!val) {
+        showToast("Vui lòng chọn ngày giờ thi hợp lệ.", "warning");
+        return;
+      }
+      appState.examDateTime = val;
+      saveState();
+      updateHeaderAndProgress();
+      closeExamDateModal();
+      showToast("Đã cập nhật lịch thi KTHP!", "success");
+    }
+
+    // =========================================================================
+    // 5. TAB NAVIGATION
+    // =========================================================================
+    function switchTab(tabId) {
+      if (activeExam.isRunning) {
+        showToast("Đang trong phòng thi! Hãy nộp bài hoặc bấm Thoát trước.", "warning");
+        return;
+      }
+
+      appState.activeTab = tabId;
+      saveState();
+
+      document.querySelectorAll(".tab-view").forEach((el) => el.classList.add("hidden"));
+      document.getElementById(`view-${tabId}`).classList.remove("hidden");
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        const isTarget = btn.dataset.tab === tabId;
+        if (isTarget) {
+          btn.classList.add("bg-sky-500/15", "text-sky-400", "border", "border-sky-400/30");
+          btn.classList.remove("text-muted", "hover:text-main");
+        } else {
+          btn.classList.remove("bg-sky-500/15", "text-sky-400", "border", "border-sky-400/30");
+          btn.classList.add("text-muted", "hover:text-main");
+        }
+      });
+
+      if (tabId === "tab1") renderTab1();
+      if (tabId === "tab2") renderTab2();
+      if (tabId === "tab3") renderTab3Setup();
+      if (tabId === "tab4") renderTab4();
+    }
+
+    // =========================================================================
+    // 6. TAB 1: KNOWLEDGE MAP & 3-TIER SUMMARY
+    // =========================================================================
+    const STATUS_META = {
+      not_started: {
+        label: "Chưa học",
+        badgeClass: "bg-slate-500/20 text-slate-300 border-slate-500/40",
+        dotClass: "bg-slate-400"
+      },
+      reviewing: {
+        label: "Đang ôn",
+        badgeClass: "bg-amber-500/20 text-amber-400 border-amber-500/40",
+        dotClass: "bg-amber-400"
+      },
+      mastered: {
+        label: "Đã thuộc",
+        badgeClass: "bg-green-500/20 text-green-400 border-green-500/40",
+        dotClass: "bg-green-400"
+      }
+    };
+
+    function cycleChapterStatus(chapId, event) {
+      if (event) event.stopPropagation();
+      const order = ["not_started", "reviewing", "mastered"];
+      const current = appState.chapterStatus[chapId] || "not_started";
+      const next = order[(order.indexOf(current) + 1) % order.length];
+      appState.chapterStatus[chapId] = next;
+      saveState();
+      updateHeaderAndProgress();
+      renderTab1();
+    }
+
+    function selectChapter(chapId) {
+      appState.selectedChapterId = chapId;
+      saveState();
+      renderTab1();
+    }
+
+    function setSummaryTier(tier) {
+      appState.summaryTier = tier;
+      saveState();
+      renderTab1();
+    }
+
+    function jumpToChapterFlashcards(chapId) {
+      appState.flashcardFilter = chapId;
+      saveState();
+      switchTab("tab2");
+    }
+
+    function jumpToChapterQuiz(chapId) {
+      examConfig.selectedChapterIds = [chapId];
+      examConfig.questionCount = "all";
+      switchTab("tab3");
+    }
+
+    function renderTab1() {
+      const chapters = appState.courseData.chapters || [];
+      if (chapters.length === 0) return;
+
+      const listEl = document.getElementById("chapter-list-container");
+      listEl.innerHTML = chapters
+        .map((chap, idx) => {
+          const isSelected = chap.id === appState.selectedChapterId;
+          const stKey = appState.chapterStatus[chap.id] || "not_started";
+          const st = STATUS_META[stKey];
+          const fcCount = (chap.flashcards || []).length;
+          const mcqCount = (chap.mcqs || []).length;
+
+          return `
+            <div onclick="selectChapter('${escapeHtml(chap.id)}')"
+              class="cursor-pointer min-w-[240px] lg:min-w-0 p-3 rounded-xl border transition flex flex-col justify-between gap-2 ${
+                isSelected
+                  ? "bg-sky-500/12 border-sky-400 shadow-sm"
+                  : "app-elevated hover:border-sky-400/50"
+              }">
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-xs font-bold leading-snug line-clamp-2 ${isSelected ? "text-sky-400" : "text-main"}">
+                  ${escapeHtml(chap.title)}
+                </span>
+                <button type="button" onclick="cycleChapterStatus('${escapeHtml(chap.id)}', event)"
+                  title="Bấm để đổi trạng thái: Chưa học -> Đang ôn -> Đã thuộc"
+                  class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition hover:scale-105 ${st.badgeClass}">
+                  <span class="w-1.5 h-1.5 rounded-full ${st.dotClass}"></span>
+                  <span>${st.label}</span>
+                </button>
+              </div>
+              <div class="flex items-center gap-3 text-[11px] text-muted">
+                <span>${fcCount} Flashcards</span>
+                <span>•</span>
+                <span>${mcqCount} Câu trắc nghiệm</span>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      const activeChap = chapters.find((c) => c.id === appState.selectedChapterId) || chapters[0];
+      const stKey = appState.chapterStatus[activeChap.id] || "not_started";
+      const st = STATUS_META[stKey];
+
+      // Build 3-tier content HTML
+      let tierContentHtml = "";
+      if (appState.summaryTier === "summary_30s") {
+        tierContentHtml = `
+          <div class="p-4 sm:p-5 rounded-2xl bg-sky-500/8 border border-sky-400/30">
+            <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-400 mb-3">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+              </svg>
+              <span>Nắm trọn khung xương chương trong 30 giây</span>
+            </div>
+            <div class="text-sm sm:text-base leading-relaxed text-main">
+              ${formatRichText(activeChap.summary_30s || "Chưa có dữ liệu tóm tắt 30s cho chương này.")}
+            </div>
+          </div>
+        `;
+      } else if (appState.summaryTier === "summary_detailed") {
+        tierContentHtml = `
+          <div class="p-4 sm:p-5 rounded-2xl app-elevated">
+            <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-400 mb-3">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/>
+              </svg>
+              <span>Hệ thống hóa chi tiết trọng tâm</span>
+            </div>
+            <div class="text-sm sm:text-[15px] leading-7 text-main">
+              ${formatRichText(activeChap.summary_detailed || "Chưa có dữ liệu chi tiết trọng tâm cho chương này.")}
+            </div>
+          </div>
+        `;
+      } else {
+        const citations = activeChap.source_citations || [];
+        if (citations.length === 0) {
+          tierContentHtml = `<div class="p-5 rounded-2xl app-elevated text-sm text-muted">Chưa có trích dẫn gốc cho chương này.</div>`;
+        } else {
+          tierContentHtml = `
+            <div class="space-y-3">
+              ${citations
+                .map(
+                  (cit) => `
+                  <blockquote class="p-4 sm:p-5 rounded-2xl app-elevated border-l-4 border-l-sky-400 space-y-2">
+                    <div class="text-sm sm:text-[15px] italic leading-relaxed text-main">
+                      “${formatRichText(cit.exact_quote)}”
+                    </div>
+                    <footer class="flex items-center gap-1.5 text-xs font-semibold text-sky-400 pt-1">
+                      <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                      </svg>
+                      <span>Nguồn: ${escapeHtml(cit.source_name || "Tài liệu gốc")}</span>
+                    </footer>
+                  </blockquote>
+                `
+                )
+                .join("")}
+            </div>
+          `;
+        }
+      }
+
+      const detailEl = document.getElementById("chapter-detail-container");
+      detailEl.innerHTML = `
+        <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-app">
+          <h2 class="text-lg sm:text-xl font-extrabold leading-snug flex-1">${escapeHtml(activeChap.title)}</h2>
+          <button type="button" onclick="cycleChapterStatus('${escapeHtml(activeChap.id)}', event)"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border transition hover:scale-105 ${st.badgeClass}">
+            <span class="w-2 h-2 rounded-full ${st.dotClass}"></span>
+            <span>Trạng thái: ${st.label} (Bấm đổi)</span>
+          </button>
+        </div>
+
+        <!-- 3-Tier Segmented Control -->
+        <div class="my-4 p-1 rounded-xl app-elevated grid grid-cols-3 gap-1">
+          <button type="button" onclick="setSummaryTier('summary_30s')"
+            class="py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition ${
+              appState.summaryTier === "summary_30s"
+                ? "bg-sky-500 text-slate-950 shadow"
+                : "text-muted hover:text-main"
+            }">
+            ⚡ Tóm tắt 30s
+          </button>
+          <button type="button" onclick="setSummaryTier('summary_detailed')"
+            class="py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition ${
+              appState.summaryTier === "summary_detailed"
+                ? "bg-sky-500 text-slate-950 shadow"
+                : "text-muted hover:text-main"
+            }">
+            📘 Chi tiết trọng tâm
+          </button>
+          <button type="button" onclick="setSummaryTier('source_citations')"
+            class="py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition ${
+              appState.summaryTier === "source_citations"
+                ? "bg-sky-500 text-slate-950 shadow"
+                : "text-muted hover:text-main"
+            }">
+            📜 Trích dẫn gốc
+          </button>
+        </div>
+
+        <!-- Tier Content -->
+        <div>${tierContentHtml}</div>
+
+        <!-- Quick Chapter Practice Buttons -->
+        <div class="mt-6 pt-4 border-t border-app grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button type="button" onclick="jumpToChapterFlashcards('${escapeHtml(activeChap.id)}')"
+            class="py-3.5 px-4 rounded-xl app-elevated hover:border-sky-400 text-sky-400 font-bold text-sm flex items-center justify-center gap-2 transition min-h-[48px]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/>
+            </svg>
+            <span>Luyện Flashcard chương này (${(activeChap.flashcards || []).length})</span>
+          </button>
+
+          <button type="button" onclick="jumpToChapterQuiz('${escapeHtml(activeChap.id)}')"
+            class="py-3.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow transition min-h-[48px]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2m-6 9l2 2 4-4"/>
+            </svg>
+            <span>Làm trắc nghiệm chương này (${(activeChap.mcqs || []).length})</span>
+          </button>
+        </div>
+      `;
+
+      // Render Comparisons & Pitfalls
+      const pitfalls = activeChap.comparisons_and_pitfalls || [];
+      const pitfallsEl = document.getElementById("chapter-pitfalls-container");
+      if (pitfalls.length === 0) {
+        pitfallsEl.innerHTML = `
+          <h3 class="text-base font-bold">Bảng Đối Chiếu & Bẫy Đề Thi</h3>
+          <p class="text-sm text-muted mt-2">Chưa có dữ liệu phân tích bẫy đề thi cho chương này.</p>
+        `;
+      } else {
+        pitfallsEl.innerHTML = `
+          <div class="flex items-center gap-2 mb-4">
+            <span class="p-1.5 rounded-lg bg-amber-500/15 text-amber-400">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+              </svg>
+            </span>
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold">Bảng Đối Chiếu & Bẫy Đề Thi</h3>
+              <p class="text-xs text-muted">Các cặp khái niệm dễ nhầm lẫn và điểm gài bẫy thường gặp trong đề KTHP</p>
+            </div>
+          </div>
+
+          <div class="space-y-3.5">
+            ${pitfalls
+              .map(
+                (item, index) => `
+                <div class="rounded-2xl app-elevated p-4 sm:p-5 space-y-3">
+                  <div class="font-bold text-sm sm:text-base text-sky-400 flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-md bg-sky-500/15 text-xs font-mono">#${index + 1}</span>
+                    <span>${escapeHtml(item.topic)}</span>
+                  </div>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
+                    <div class="p-3.5 rounded-xl bg-sky-500/8 border border-sky-400/25">
+                      <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400 block mb-1">✓ Điểm phân biệt cốt lõi</span>
+                      <div class="leading-relaxed text-main">${formatRichText(item.distinction)}</div>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-red-500/8 border border-red-400/30">
+                      <span class="text-[11px] font-bold uppercase tracking-wider text-red-400 block mb-1">⚠ Cảnh báo bẫy trắc nghiệm</span>
+                      <div class="leading-relaxed text-main">${formatRichText(item.exam_trap)}</div>
+                    </div>
+                  </div>
+                </div>
+              `
+              )
+              .join("")}
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 7. TAB 2: SMART FLASHCARD (SPACED REPETITION LOOP)
+    // =========================================================================
+    function buildFlashcardQueue() {
+      const chapters = appState.courseData.chapters || [];
+      let cards = [];
+      chapters.forEach((chap) => {
+        if (appState.flashcardFilter === "all" || appState.flashcardFilter === chap.id) {
+          (chap.flashcards || []).forEach((fc) => {
+            cards.push({
+              ...fc,
+              chapterTitle: chap.title
+            });
+          });
+        }
+      });
+
+      fcSession.queue = cards;
+      fcSession.isFlipped = false;
+      fcSession.totalInScope = cards.length;
+      fcSession.rememberedInSession = 0;
+    }
+
+    function onFlashcardFilterChange() {
+      appState.flashcardFilter = document.getElementById("fc-chapter-filter").value;
+      saveState();
+      buildFlashcardQueue();
+      renderFlashcardStage();
+    }
+
+    function resetFlashcardSession() {
+      buildFlashcardQueue();
+      renderFlashcardStage();
+      showToast("Đã làm mới phiên học Flashcard.", "info");
+    }
+
+    function flipFlashcard() {
+      if (fcSession.queue.length === 0) return;
+      fcSession.isFlipped = !fcSession.isFlipped;
+      const inner = document.getElementById("fc-card-inner");
+      if (inner) {
+        inner.classList.toggle("is-flipped", fcSession.isFlipped);
+      }
+    }
+
+    function handleFlashcardAgain() {
+      if (fcSession.queue.length === 0) return;
+      const current = fcSession.queue.shift();
+      // Push to the end of the current queue for spaced repetition
+      fcSession.queue.push(current);
+      fcSession.isFlipped = false;
+      renderFlashcardStage();
+      showToast("Đã đẩy thẻ xuống cuối hàng đợi để ôn lại!", "warning");
+    }
+
+    function handleFlashcardRemembered() {
+      if (fcSession.queue.length === 0) return;
+      const current = fcSession.queue.shift();
+      appState.flashcardMastered[current.id] = true;
+      fcSession.rememberedInSession += 1;
+      fcSession.isFlipped = false;
+      saveState();
+      renderFlashcardStage();
+    }
+
+    function renderTab2() {
+      const chapters = appState.courseData.chapters || [];
+      const selectEl = document.getElementById("fc-chapter-filter");
+      const optionsHtml = [
+        `<option value="all">Tất cả các chương (${chapters.reduce((sum, c) => sum + (c.flashcards || []).length, 0)} thẻ)</option>`,
+        ...chapters.map(
+          (c) =>
+            `<option value="${escapeHtml(c.id)}">${escapeHtml(c.title)} (${(c.flashcards || []).length} thẻ)</option>`
+        )
+      ].join("");
+      selectEl.innerHTML = optionsHtml;
+
+      if (appState.flashcardFilter !== "all" && !chapters.some((c) => c.id === appState.flashcardFilter)) {
+        appState.flashcardFilter = "all";
+      }
+      selectEl.value = appState.flashcardFilter;
+
+      buildFlashcardQueue();
+      renderFlashcardStage();
+    }
+
+    function renderFlashcardStage() {
+      const counterEl = document.getElementById("fc-queue-counter");
+      const stageEl = document.getElementById("fc-stage-container");
+
+      counterEl.textContent = `Còn lại: ${fcSession.queue.length} / ${fcSession.totalInScope} thẻ`;
+
+      if (fcSession.totalInScope === 0) {
+        stageEl.innerHTML = `
+          <div class="app-card rounded-2xl p-8 text-center space-y-3">
+            <p class="text-base font-bold">Chưa có thẻ Flashcard nào trong phạm vi này.</p>
+            <p class="text-sm text-muted">Hãy chọn chương khác hoặc nạp dữ liệu JSON mới.</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (fcSession.queue.length === 0) {
+        stageEl.innerHTML = `
+          <div class="app-card rounded-2xl p-8 sm:p-10 text-center space-y-4">
+            <div class="w-16 h-16 rounded-2xl bg-green-500/15 text-green-400 flex items-center justify-center mx-auto">
+              <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+              </svg>
+            </div>
+            <h3 class="text-xl font-extrabold">Hoàn thành vòng lặp ghi nhớ!</h3>
+            <p class="text-sm text-muted max-w-md mx-auto">
+              Bạn đã đánh dấu <strong>Đã nhớ</strong> toàn bộ ${fcSession.totalInScope} thẻ Flashcard trong phạm vi đã chọn.
+            </p>
+            <div class="flex flex-wrap justify-center gap-3 pt-2">
+              <button type="button" onclick="resetFlashcardSession()"
+                class="px-5 py-3 rounded-xl app-elevated hover:border-sky-400 font-bold text-sm transition">
+                Ôn lại bộ thẻ này
+              </button>
+              <button type="button" onclick="switchTab('tab3')"
+                class="px-5 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm transition">
+                Chuyển sang Thi thử ngay
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const card = fcSession.queue[0];
+      stageEl.innerHTML = `
+        <!-- 3D Flip Card -->
+        <div onclick="flipFlashcard()" class="perspective-1200 w-full h-[320px] sm:h-[360px] cursor-pointer select-none">
+          <div id="fc-card-inner" class="flashcard-inner ${fcSession.isFlipped ? "is-flipped" : ""}">
+            <!-- FRONT -->
+            <div class="flashcard-face p-6 sm:p-8">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-400 font-bold uppercase tracking-wider">Mặt trước • Câu hỏi</span>
+                <span class="text-muted truncate max-w-[200px]">${escapeHtml(card.chapterTitle)}</span>
+              </div>
+
+              <div class="my-auto py-4 text-center overflow-y-auto max-h-[210px]">
+                <div class="text-lg sm:text-2xl font-bold leading-snug text-main">
+                  ${formatRichText(card.front)}
+                </div>
+              </div>
+
+              <div class="text-center text-xs text-muted flex items-center justify-center gap-1.5">
+                <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <span>Chạm vào thẻ hoặc bấm Space để lật xem đáp án</span>
+              </div>
+            </div>
+
+            <!-- BACK -->
+            <div class="flashcard-face flashcard-back p-6 sm:p-8 border-sky-400/50">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="px-2.5 py-1 rounded-lg bg-green-500/15 text-green-400 font-bold uppercase tracking-wider">Mặt sau • Đáp án</span>
+                <span class="px-2.5 py-1 rounded-lg app-elevated text-muted font-mono text-[11px] truncate max-w-[220px]">
+                  📌 ${escapeHtml(card.source_ref || "Tài liệu học phần")}
+                </span>
+              </div>
+
+              <div class="my-auto py-4 overflow-y-auto max-h-[215px] text-left sm:text-center">
+                <div class="text-base sm:text-xl font-semibold leading-relaxed text-main">
+                  ${formatRichText(card.back)}
+                </div>
+              </div>
+
+              <div class="text-center text-xs text-muted">
+                <span>Đánh giá mức độ ghi nhớ của bạn bên dưới</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Large Thumb-Friendly Action Buttons -->
+        <div class="grid grid-cols-2 gap-3 sm:gap-4 pt-2">
+          <button type="button" onclick="handleFlashcardAgain()"
+            class="py-4 px-4 rounded-2xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-400 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition active:scale-[0.98] min-h-[56px]">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+            </svg>
+            <span>Chưa nhớ (Ôn lại)</span>
+          </button>
+
+          <button type="button" onclick="handleFlashcardRemembered()"
+            class="py-4 px-4 rounded-2xl bg-green-500 hover:bg-green-400 text-slate-950 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg shadow-green-500/20 transition active:scale-[0.98] min-h-[56px]">
+            <span>Đã nhớ</span>
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+            </svg>
+          </button>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. TAB 3: EXAM SIMULATOR
+    // =========================================================================
+    function renderTab3Setup() {
+      document.getElementById("exam-setup-view").classList.remove("hidden");
+      document.getElementById("exam-active-view").classList.add("hidden");
+      document.getElementById("exam-result-view").classList.add("hidden");
+
+      const chapters = appState.courseData.chapters || [];
+      // Filter out stale chapter IDs
+      const validIds = new Set(chapters.map((c) => c.id));
+      examConfig.selectedChapterIds = examConfig.selectedChapterIds.filter((id) => validIds.has(id));
+      if (examConfig.selectedChapterIds.length === 0 && chapters.length > 0) {
+        examConfig.selectedChapterIds = chapters.map((c) => c.id);
+      }
+
+      const checkboxContainer = document.getElementById("exam-chapter-checkboxes");
+      checkboxContainer.innerHTML = chapters
+        .map((chap) => {
+          const checked = examConfig.selectedChapterIds.includes(chap.id);
+          const count = (chap.mcqs || []).length;
+          return `
+            <label class="cursor-pointer flex items-center justify-between p-3.5 rounded-xl border transition ${
+              checked ? "bg-sky-500/12 border-sky-400" : "app-elevated hover:border-sky-400/50"
+            }">
+              <div class="flex items-center gap-3 min-w-0">
+                <input type="checkbox" value="${escapeHtml(chap.id)}" ${checked ? "checked" : ""}
+                  onchange="toggleExamChapter('${escapeHtml(chap.id)}')"
+                  class="w-4 h-4 accent-sky-400 rounded cursor-pointer shrink-0" />
+                <span class="text-sm font-semibold truncate">${escapeHtml(chap.title)}</span>
+              </div>
+              <span class="text-xs font-mono text-muted shrink-0 ml-2">${count} câu</span>
+            </label>
+          `;
+        })
+        .join("");
+
+      updateAvailableExamQuestionsCount();
+      updateExamOptionPills();
+    }
+
+    function toggleExamChapter(chapId) {
+      const idx = examConfig.selectedChapterIds.indexOf(chapId);
+      if (idx >= 0) {
+        examConfig.selectedChapterIds.splice(idx, 1);
+      } else {
+        examConfig.selectedChapterIds.push(chapId);
+      }
+      renderTab3Setup();
+    }
+
+    function toggleAllExamChapters() {
+      const chapters = appState.courseData.chapters || [];
+      if (examConfig.selectedChapterIds.length === chapters.length) {
+        examConfig.selectedChapterIds = [];
+      } else {
+        examConfig.selectedChapterIds = chapters.map((c) => c.id);
+      }
+      renderTab3Setup();
+    }
+
+    function getPoolForSelectedExamChapters() {
+      const chapters = appState.courseData.chapters || [];
+      const pool = [];
+      chapters.forEach((chap) => {
+        if (examConfig.selectedChapterIds.includes(chap.id)) {
+          (chap.mcqs || []).forEach((m) => {
+            pool.push({
+              ...m,
+              chapterId: chap.id,
+              chapterTitle: chap.title
+            });
+          });
+        }
+      });
+      return pool;
+    }
+
+    function updateAvailableExamQuestionsCount() {
+      const pool = getPoolForSelectedExamChapters();
+      document.getElementById("exam-available-count").textContent = `Khả dụng: ${pool.length} câu`;
+    }
+
+    function selectExamCount(count) {
+      examConfig.questionCount = count;
+      updateExamOptionPills();
+    }
+
+    function selectExamTime(minutes) {
+      examConfig.timeLimitMinutes = minutes;
+      updateExamOptionPills();
+    }
+
+    function updateExamOptionPills() {
+      document.querySelectorAll(".exam-count-btn").forEach((btn) => {
+        const val = btn.dataset.count === "all" ? "all" : Number(btn.dataset.count);
+        const active = val === examConfig.questionCount;
+        btn.className = `exam-count-btn py-3 rounded-xl font-bold text-sm border transition ${
+          active
+            ? "bg-sky-500 text-slate-950 border-sky-400 shadow"
+            : "app-elevated text-main hover:border-sky-400/60"
+        }`;
+      });
+
+      document.querySelectorAll(".exam-time-btn").forEach((btn) => {
+        const val = Number(btn.dataset.time);
+        const active = val === examConfig.timeLimitMinutes;
+        btn.className = `exam-time-btn py-3 rounded-xl font-bold text-sm border transition ${
+          active
+            ? "bg-sky-500 text-slate-950 border-sky-400 shadow"
+            : "app-elevated text-main hover:border-sky-400/60"
+        }`;
+      });
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startExam() {
+      const pool = getPoolForSelectedExamChapters();
+      if (pool.length === 0) {
+        showToast("Vui lòng chọn ít nhất 1 chương có câu hỏi trắc nghiệm!", "warning");
+        return;
+      }
+
+      const shuffledPool = shuffleArray(pool);
+      const targetCount =
+        examConfig.questionCount === "all"
+          ? shuffledPool.length
+          : Math.min(Number(examConfig.questionCount), shuffledPool.length);
+
+      const selectedQuestions = shuffledPool.slice(0, targetCount).map((q) => {
+        const optionObjects = (q.options || []).map((optText, idx) => ({
+          text: optText,
+          isCorrect: idx === q.correct_index
+        }));
+        const shuffledOptions = shuffleArray(optionObjects);
+        const newCorrectIndex = shuffledOptions.findIndex((o) => o.isCorrect);
+
+        return {
+          ...q,
+          shuffledOptions: shuffledOptions.map((o) => o.text),
+          shuffledCorrectIndex: newCorrectIndex
+        };
+      });
+
+      activeExam = {
+        isRunning: true,
+        questions: selectedQuestions,
+        userAnswers: {},
+        currentIndex: 0,
+        secondsRemaining: examConfig.timeLimitMinutes * 60,
+        totalSeconds: examConfig.timeLimitMinutes * 60,
+        startTimeMs: Date.now(),
+        timerInterval: null
+      };
+
+      // Hide distracting main navigation bar during active exam
+      document.getElementById("main-nav").classList.add("hidden");
+      document.getElementById("exam-setup-view").classList.add("hidden");
+      document.getElementById("exam-result-view").classList.add("hidden");
+      document.getElementById("exam-active-view").classList.remove("hidden");
+
+      if (examConfig.timeLimitMinutes > 0) {
+        updateExamTimerUi();
+        activeExam.timerInterval = setInterval(() => {
+          activeExam.secondsRemaining -= 1;
+          updateExamTimerUi();
+          if (activeExam.secondsRemaining <= 0) {
+            clearInterval(activeExam.timerInterval);
+            showToast("Đã hết thời gian làm bài! Hệ thống tự động nộp bài.", "warning");
+            submitExam();
+          }
+        }, 1000);
+      } else {
+        document.getElementById("exam-live-timer").textContent = "Không giới hạn";
+        document.getElementById("exam-live-timer").className = "font-mono text-base sm:text-lg font-extrabold text-green-400";
+      }
+
+      renderActiveExamQuestion();
+    }
+
+    function updateExamTimerUi() {
+      const timerEl = document.getElementById("exam-live-timer");
+      const barEl = document.getElementById("exam-timer-bar");
+      const sec = Math.max(0, activeExam.secondsRemaining);
+      const mins = Math.floor(sec / 60);
+      const remSec = sec % 60;
+      timerEl.textContent = `${String(mins).padStart(2, "0")}:${String(remSec).padStart(2, "0")}`;
+
+      if (sec <= 60) {
+        timerEl.className = "font-mono text-lg sm:text-xl font-extrabold text-red-400";
+        barEl.classList.add("urgent-pulse");
+      } else {
+        timerEl.className = "font-mono text-lg sm:text-xl font-extrabold text-sky-400";
+        barEl.classList.remove("urgent-pulse");
+      }
+    }
+
+    function selectExamOption(optIdx) {
+      if (!activeExam.isRunning) return;
+      activeExam.userAnswers[activeExam.currentIndex] = optIdx;
+      renderActiveExamQuestion();
+    }
+
+    function goToExamQuestion(index) {
+      if (index < 0 || index >= activeExam.questions.length) return;
+      activeExam.currentIndex = index;
+      renderActiveExamQuestion();
+    }
+
+    function renderActiveExamQuestion() {
+      const total = activeExam.questions.length;
+      const idx = activeExam.currentIndex;
+      const q = activeExam.questions[idx];
+      const answeredCount = Object.keys(activeExam.userAnswers).length;
+
+      document.getElementById("exam-answered-status").textContent = `Đã làm: ${answeredCount}/${total}`;
+
+      // Render Question Number Grid
+      const gridEl = document.getElementById("exam-question-grid");
+      gridEl.innerHTML = activeExam.questions
+        .map((_, i) => {
+          const isCurrent = i === idx;
+          const isAnswered = activeExam.userAnswers[i] !== undefined;
+          let cls = "app-elevated text-muted";
+          if (isCurrent) {
+            cls = "bg-sky-500 text-slate-950 font-extrabold ring-2 ring-sky-300";
+          } else if (isAnswered) {
+            cls = "bg-sky-500/20 text-sky-400 border border-sky-400/50 font-bold";
+          }
+          return `
+            <button type="button" onclick="goToExamQuestion(${i})"
+              class="w-9 h-9 rounded-lg text-xs font-mono transition ${cls}">
+              ${i + 1}
+            </button>
+          `;
+        })
+        .join("");
+
+      const letters = ["A", "B", "C", "D"];
+      const userChoice = activeExam.userAnswers[idx];
+
+      const cardEl = document.getElementById("exam-question-card");
+      cardEl.innerHTML = `
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-400 font-bold">Câu ${idx + 1} / ${total}</span>
+          <span class="px-2.5 py-1 rounded-lg app-elevated text-muted font-medium">${escapeHtml(q.difficulty || "Trắc nghiệm")}</span>
+        </div>
+
+        <div class="text-base sm:text-lg font-bold leading-relaxed text-main">
+          ${formatRichText(q.question)}
+        </div>
+
+        <div class="space-y-3">
+          ${q.shuffledOptions
+            .map((optText, optIdx) => {
+              const isSelected = userChoice === optIdx;
+              return `
+                <button type="button" onclick="selectExamOption(${optIdx})"
+                  class="w-full text-left p-4 rounded-2xl border-2 transition flex items-start gap-3.5 min-h-[56px] ${
+                    isSelected
+                      ? "bg-sky-500/15 border-sky-400 shadow-sm"
+                      : "app-elevated border-transparent hover:border-sky-400/50"
+                  }">
+                  <span class="w-8 h-8 rounded-xl flex items-center justify-center font-mono font-bold text-sm shrink-0 ${
+                    isSelected ? "bg-sky-500 text-slate-950" : "bg-slate-500/20 text-main"
+                  }">
+                    ${letters[optIdx] || optIdx + 1}
+                  </span>
+                  <span class="text-sm sm:text-base font-medium leading-snug pt-1 flex-1 text-main">
+                    ${escapeHtml(optText)}
+                  </span>
+                </button>
+              `;
+            })
+            .join("")}
+        </div>
+
+        <div class="pt-4 border-t border-app flex items-center justify-between gap-3">
+          <button type="button" onclick="goToExamQuestion(${idx - 1})" ${idx === 0 ? "disabled" : ""}
+            class="px-4 py-3 rounded-xl app-elevated font-bold text-sm transition min-h-[48px] ${
+              idx === 0 ? "opacity-40 cursor-not-allowed" : "hover:border-sky-400"
+            }">
+            ← Câu trước
+          </button>
+
+          ${
+            idx < total - 1
+              ? `<button type="button" onclick="goToExamQuestion(${idx + 1})"
+                  class="px-5 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm transition min-h-[48px]">
+                  Câu tiếp theo →
+                </button>`
+              : `<button type="button" onclick="confirmSubmitExam()"
+                  class="px-6 py-3 rounded-xl bg-green-500 hover:bg-green-400 text-slate-950 font-extrabold text-sm shadow transition min-h-[48px]">
+                  Hoàn tất & Nộp bài
+                </button>`
+          }
+        </div>
+      `;
+    }
+
+    function abortExam() {
+      if (confirm("Bạn có chắc muốn thoát bài thi hiện tại? Kết quả sẽ không được lưu.")) {
+        clearInterval(activeExam.timerInterval);
+        activeExam.isRunning = false;
+        document.getElementById("main-nav").classList.remove("hidden");
+        renderTab3Setup();
+      }
+    }
+
+    function confirmSubmitExam() {
+      const total = activeExam.questions.length;
+      const answered = Object.keys(activeExam.userAnswers).length;
+      if (answered < total) {
+        const ok = confirm(`Bạn mới làm ${answered}/${total} câu. Các câu bỏ trống sẽ tính là sai và lưu vào Kho câu sai. Nộp bài ngay?`);
+        if (!ok) return;
+      }
+      submitExam();
+    }
+
+    function submitExam() {
+      clearInterval(activeExam.timerInterval);
+      activeExam.isRunning = false;
+      document.getElementById("main-nav").classList.remove("hidden");
+
+      const elapsedSeconds = Math.max(1, Math.round((Date.now() - activeExam.startTimeMs) / 1000));
+      const mins = Math.floor(elapsedSeconds / 60);
+      const secs = elapsedSeconds % 60;
+      const timeTakenStr = `${mins} phút ${secs} giây`;
+
+      let correctCount = 0;
+      let wrongCount = 0;
+      const newlyAddedMistakes = [];
+
+      const detailedItems = activeExam.questions.map((q, idx) => {
+        const userChoice = activeExam.userAnswers[idx];
+        const isCorrect = userChoice === q.shuffledCorrectIndex;
+        if (isCorrect) {
+          correctCount += 1;
+          appState.solvedMcqs[q.id] = true;
+        } else {
+          wrongCount += 1;
+          if (!appState.mistakeBank.includes(q.id)) {
+            appState.mistakeBank.push(q.id);
+          }
+          newlyAddedMistakes.push(q.id);
+        }
+        return {
+          ...q,
+          userChoice,
+          isCorrect
+        };
+      });
+
+      const total = activeExam.questions.length;
+      const score10 = ((correctCount / total) * 10).toFixed(2);
+
+      appState.examHistory.unshift({
+        date: new Date().toISOString(),
+        score: score10,
+        correct: correctCount,
+        total
+      });
+      if (appState.examHistory.length > 20) appState.examHistory.length = 20;
+
+      saveState();
+      updateHeaderAndProgress();
+
+      lastExamResult = {
+        score10,
+        correctCount,
+        wrongCount,
+        total,
+        timeTakenStr,
+        items: detailedItems
+      };
+      examReviewFilter = "all";
+      renderExamResultScreen();
+    }
+
+    function setExamReviewFilter(filter) {
+      examReviewFilter = filter;
+      renderExamResultScreen();
+    }
+
+    function renderExamResultScreen() {
+      if (!lastExamResult) return;
+      document.getElementById("exam-setup-view").classList.add("hidden");
+      document.getElementById("exam-active-view").classList.add("hidden");
+      const resEl = document.getElementById("exam-result-view");
+      resEl.classList.remove("hidden");
+
+      const { score10, correctCount, wrongCount, total, timeTakenStr, items } = lastExamResult;
+      const numericScore = parseFloat(score10);
+      let rankBadge = { text: "Cần ôn gấp", cls: "bg-red-500/20 text-red-400 border-red-500/40" };
+      if (numericScore >= 8.5) rankBadge = { text: "Xuất sắc", cls: "bg-green-500/20 text-green-400 border-green-500/40" };
+      else if (numericScore >= 7.0) rankBadge = { text: "Khá / Giỏi", cls: "bg-sky-500/20 text-sky-400 border-sky-500/40" };
+      else if (numericScore >= 5.0) rankBadge = { text: "Đạt yêu cầu", cls: "bg-amber-500/20 text-amber-400 border-amber-500/40" };
+
+      const filteredItems = items.filter((it) => {
+        if (examReviewFilter === "wrong") return !it.isCorrect;
+        if (examReviewFilter === "correct") return it.isCorrect;
+        return true;
+      });
+
+      const letters = ["A", "B", "C", "D"];
+
+      resEl.innerHTML = `
+        <!-- Score Summary Card -->
+        <div class="app-card rounded-2xl p-5 sm:p-7 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-app pb-5">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Kết quả bài thi thử</span>
+              <div class="flex items-baseline gap-3 mt-1">
+                <span class="font-mono text-4xl sm:text-5xl font-extrabold text-main">${score10}</span>
+                <span class="text-lg font-bold text-muted">/ 10 điểm</span>
+                <span class="px-3 py-1 rounded-full text-xs font-bold border ${rankBadge.cls}">${rankBadge.text}</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 text-center">
+              <div class="p-3 rounded-xl bg-green-500/12 border border-green-500/30">
+                <span class="block font-mono text-lg font-extrabold text-green-400">${correctCount}</span>
+                <span class="text-[11px] text-muted">Câu đúng</span>
+              </div>
+              <div class="p-3 rounded-xl bg-red-500/12 border border-red-500/30">
+                <span class="block font-mono text-lg font-extrabold text-red-400">${wrongCount}</span>
+                <span class="text-[11px] text-muted">Câu sai</span>
+              </div>
+              <div class="p-3 rounded-xl app-elevated">
+                <span class="block font-mono text-xs sm:text-sm font-bold text-main pt-1">${timeTakenStr}</span>
+                <span class="text-[11px] text-muted">Thời gian</span>
+              </div>
+            </div>
+          </div>
+
+          ${
+            wrongCount > 0
+              ? `<div class="p-3.5 rounded-xl bg-red-500/12 border border-red-500/35 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+                  <span class="text-red-300 font-semibold">
+                    ⚠ Hệ thống đã tự động lưu <strong>${wrongCount} câu làm sai</strong> vào Kho câu sai (Tab 4).
+                  </span>
+                  <button type="button" onclick="switchTab('tab4')"
+                    class="px-3.5 py-2 rounded-lg bg-red-500 hover:bg-red-400 text-white font-bold text-xs transition">
+                    Cày ngay Kho câu sai →
+                  </button>
+                </div>`
+              : `<div class="p-3.5 rounded-xl bg-green-500/12 border border-green-500/35 text-green-300 text-xs sm:text-sm font-semibold">
+                  🎉 Tuyệt đối hoàn hảo! Bạn không làm sai câu nào trong đề thi này.
+                </div>`
+          }
+
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex gap-1.5 p-1 rounded-xl app-elevated text-xs font-bold">
+              <button type="button" onclick="setExamReviewFilter('all')"
+                class="px-3 py-2 rounded-lg transition ${examReviewFilter === "all" ? "bg-sky-500 text-slate-950" : "text-muted hover:text-main"}">
+                Tất cả (${total})
+              </button>
+              <button type="button" onclick="setExamReviewFilter('wrong')"
+                class="px-3 py-2 rounded-lg transition ${examReviewFilter === "wrong" ? "bg-red-500 text-white" : "text-muted hover:text-main"}">
+                Câu sai (${wrongCount})
+              </button>
+              <button type="button" onclick="setExamReviewFilter('correct')"
+                class="px-3 py-2 rounded-lg transition ${examReviewFilter === "correct" ? "bg-green-500 text-slate-950" : "text-muted hover:text-main"}">
+                Câu đúng (${correctCount})
+              </button>
+            </div>
+
+            <button type="button" onclick="renderTab3Setup()"
+              class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs sm:text-sm transition">
+              + Tạo đề thi mới
+            </button>
+          </div>
+        </div>
+
+        <!-- Detailed Breakdown List -->
+        <div class="space-y-4">
+          ${filteredItems
+            .map((item, idx) => {
+              return `
+                <div class="app-card rounded-2xl p-5 space-y-4 border-l-4 ${
+                  item.isCorrect ? "border-l-green-500" : "border-l-red-500"
+                }">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="text-sm sm:text-base font-bold text-main">
+                      <span class="font-mono text-sky-400 mr-1.5">Câu ${idx + 1}:</span>
+                      ${escapeHtml(item.question)}
+                    </div>
+                    <span class="shrink-0 px-2.5 py-1 rounded-full text-xs font-bold ${
+                      item.isCorrect ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"
+                    }">
+                      ${item.isCorrect ? "Đúng" : item.userChoice === undefined ? "Bỏ trống" : "Sai"}
+                    </span>
+                  </div>
+
+                  <div class="grid grid-cols-1 gap-2 text-xs sm:text-sm">
+                    ${item.shuffledOptions
+                      .map((opt, optIdx) => {
+                        const isCorrectOpt = optIdx === item.shuffledCorrectIndex;
+                        const isUserOpt = optIdx === item.userChoice;
+                        let style = "app-elevated text-muted opacity-80";
+                        let tag = "";
+
+                        if (isCorrectOpt) {
+                          style = "bg-green-500/15 border-green-500 text-green-300 font-semibold opacity-100";
+                          tag = `<span class="ml-auto text-[11px] font-bold text-green-400">✓ Đáp án đúng</span>`;
+                        } else if (isUserOpt && !isCorrectOpt) {
+                          style = "bg-red-500/15 border-red-500 text-red-300 font-semibold opacity-100";
+                          tag = `<span class="ml-auto text-[11px] font-bold text-red-400">✗ Bạn chọn</span>`;
+                        }
+
+                        return `
+                          <div class="p-3 rounded-xl border flex items-center gap-2.5 ${style}">
+                            <span class="font-mono font-bold">${letters[optIdx]}.</span>
+                            <span>${escapeHtml(opt)}</span>
+                            ${tag}
+                          </div>
+                        `;
+                      })
+                      .join("")}
+                  </div>
+
+                  <!-- Explanation & Source Quote -->
+                  <div class="p-4 rounded-xl app-elevated space-y-2.5 text-xs sm:text-sm">
+                    <div>
+                      <span class="font-bold text-sky-400">💡 Giải thích chi tiết:</span>
+                      <div class="mt-1 leading-relaxed text-main">${formatRichText(item.explanation || "Không có giải thích.")}</div>
+                    </div>
+                    <blockquote class="pl-3 border-l-2 border-amber-400 text-xs text-muted italic">
+                      <span class="font-bold not-italic text-amber-400">📜 Trích dẫn chứng minh: </span>
+                      ${escapeHtml(item.source_quote || "Tài liệu học phần")}
+                    </blockquote>
+                  </div>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. TAB 4: KHO CÂU SAI (MISTAKE BANK)
+    // =========================================================================
+    function getMistakeObjects() {
+      const all = getAllMcqsWithChapter();
+      const mistakeSet = new Set(appState.mistakeBank);
+      return all.filter((m) => mistakeSet.has(m.id));
+    }
+
+    function startMistakeDrill(filterChapId = "all") {
+      const mistakes = getMistakeObjects();
+      const scoped = filterChapId === "all" ? mistakes : mistakes.filter((m) => m.chapterId === filterChapId);
+      if (scoped.length === 0) {
+        showToast("Không có câu sai nào trong phạm vi này!", "info");
+        return;
+      }
+
+      const prepared = shuffleArray(scoped).map((q) => {
+        const optObjs = (q.options || []).map((t, i) => ({
+          text: t,
+          isCorrect: i === q.correct_index
+        }));
+        const shuffled = shuffleArray(optObjs);
+        return {
+          ...q,
+          shuffledOptions: shuffled.map((o) => o.text),
+          shuffledCorrectIndex: shuffled.findIndex((o) => o.isCorrect)
+        };
+      });
+
+      mistakePractice = {
+        isActive: true,
+        filterChapId,
+        queue: prepared,
+        currentIndex: 0,
+        selectedOption: null,
+        fixedCount: 0
+      };
+      renderTab4();
+    }
+
+    function exitMistakeDrill() {
+      mistakePractice.isActive = false;
+      renderTab4();
+    }
+
+    function answerMistakeQuestion(optIdx) {
+      if (!mistakePractice.isActive || mistakePractice.selectedOption !== null) return;
+      mistakePractice.selectedOption = optIdx;
+
+      const currentQ = mistakePractice.queue[mistakePractice.currentIndex];
+      const isCorrect = optIdx === currentQ.shuffledCorrectIndex;
+
+      if (isCorrect) {
+        // Mark as overcome & auto-remove from Mistake Bank
+        appState.mistakeBank = appState.mistakeBank.filter((id) => id !== currentQ.id);
+        appState.solvedMcqs[currentQ.id] = true;
+        mistakePractice.fixedCount += 1;
+        saveState();
+        updateHeaderAndProgress();
+      }
+
+      renderTab4();
+    }
+
+    function nextMistakeQuestion() {
+      if (mistakePractice.currentIndex < mistakePractice.queue.length - 1) {
+        mistakePractice.currentIndex += 1;
+        mistakePractice.selectedOption = null;
+        renderTab4();
+      } else {
+        mistakePractice.isActive = false;
+        renderTab4();
+        showToast(`Hoàn tất lượt ôn! Đã khắc phục ${mistakePractice.fixedCount} câu sai.`, "success");
+      }
+    }
+
+    function renderTab4() {
+      const container = document.getElementById("mistake-bank-container");
+      const mistakes = getMistakeObjects();
+
+      // Active 1-by-1 Drill Mode
+      if (mistakePractice.isActive) {
+        const total = mistakePractice.queue.length;
+        const idx = mistakePractice.currentIndex;
+        const q = mistakePractice.queue[idx];
+        const chosen = mistakePractice.selectedOption;
+        const hasAnswered = chosen !== null;
+        const isCorrect = hasAnswered && chosen === q.shuffledCorrectIndex;
+        const letters = ["A", "B", "C", "D"];
+
+        container.innerHTML = `
+          <div class="app-card rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <button type="button" onclick="exitMistakeDrill()"
+                class="px-3 py-2 rounded-xl app-elevated hover:border-sky-400 text-xs font-bold transition">
+                ← Quay lại Kho câu sai
+              </button>
+              <span class="text-xs sm:text-sm font-bold text-amber-400">
+                Đang cày câu sai: ${idx + 1} / ${total}
+              </span>
+            </div>
+            <span class="text-xs font-mono text-green-400 font-bold">Đã khắc phục: ${mistakePractice.fixedCount} câu</span>
+          </div>
+
+          <div class="app-card rounded-2xl p-5 sm:p-7 space-y-5">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="px-2.5 py-1 rounded-lg bg-red-500/15 text-red-400 font-bold truncate max-w-[260px]">
+                ${escapeHtml(q.chapterTitle)}
+              </span>
+              <span class="text-muted font-mono">${escapeHtml(q.difficulty || "Ôn tập")}</span>
+            </div>
+
+            <div class="text-base sm:text-lg font-bold leading-relaxed text-main">
+              ${formatRichText(q.question)}
+            </div>
+
+            <div class="space-y-3">
+              ${q.shuffledOptions
+                .map((opt, optIdx) => {
+                  let btnCls = "app-elevated border-transparent hover:border-sky-400/60";
+                  let badgeCls = "bg-slate-500/20 text-main";
+
+                  if (hasAnswered) {
+                    if (optIdx === q.shuffledCorrectIndex) {
+                      btnCls = "bg-green-500/15 border-green-500 text-green-300";
+                      badgeCls = "bg-green-500 text-slate-950";
+                    } else if (optIdx === chosen) {
+                      btnCls = "bg-red-500/15 border-red-500 text-red-300";
+                      badgeCls = "bg-red-500 text-white";
+                    } else {
+                      btnCls = "app-elevated border-transparent opacity-50";
+                    }
+                  }
+
+                  return `
+                    <button type="button" onclick="answerMistakeQuestion(${optIdx})" ${hasAnswered ? "disabled" : ""}
+                      class="w-full text-left p-4 rounded-2xl border-2 transition flex items-start gap-3.5 min-h-[56px] ${btnCls}">
+                      <span class="w-8 h-8 rounded-xl flex items-center justify-center font-mono font-bold text-sm shrink-0 ${badgeCls}">
+                        ${letters[optIdx]}
+                      </span>
+                      <span class="text-sm sm:text-base font-medium leading-snug pt-1 flex-1">
+                        ${escapeHtml(opt)}
+                      </span>
+                    </button>
+                  `;
+                })
+                .join("")}
+            </div>
+
+            ${
+              hasAnswered
+                ? `
+                <div class="space-y-4 pt-2">
+                  <div class="p-3.5 rounded-xl border font-bold text-xs sm:text-sm flex items-center gap-2 ${
+                    isCorrect
+                      ? "bg-green-500/15 border-green-500/40 text-green-400"
+                      : "bg-red-500/15 border-red-500/40 text-red-400"
+                  }">
+                    ${
+                      isCorrect
+                        ? "✓ Đã khắc phục! Câu hỏi này đã được tự động xóa khỏi Kho câu sai."
+                        : "✗ Vẫn chưa chính xác — Câu này được giữ lại trong Kho câu sai để bạn ôn tiếp."
+                    }
+                  </div>
+
+                  <div class="p-4 rounded-xl app-elevated space-y-2.5 text-xs sm:text-sm">
+                    <div>
+                      <span class="font-bold text-sky-400">💡 Giải thích:</span>
+                      <div class="mt-1 leading-relaxed text-main">${formatRichText(q.explanation || "")}</div>
+                    </div>
+                    <blockquote class="pl-3 border-l-2 border-amber-400 text-xs text-muted italic">
+                      <span class="font-bold not-italic text-amber-400">📜 Trích dẫn: </span>
+                      ${escapeHtml(q.source_quote || "")}
+                    </blockquote>
+                  </div>
+
+                  <div class="flex justify-end">
+                    <button type="button" onclick="nextMistakeQuestion()"
+                      class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm transition min-h-[48px]">
+                      ${idx < total - 1 ? "Câu sai tiếp theo →" : "Hoàn tất lượt cày"}
+                    </button>
+                  </div>
+                </div>
+              `
+                : ""
+            }
+          </div>
+        `;
+        return;
+      }
+
+      // Overview Mode
+      if (mistakes.length === 0) {
+        container.innerHTML = `
+          <div class="app-card rounded-2xl p-8 sm:p-12 text-center space-y-4">
+            <div class="w-16 h-16 rounded-2xl bg-green-500/15 text-green-400 flex items-center justify-center mx-auto">
+              <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+            </div>
+            <h2 class="text-xl font-extrabold">Kho câu sai đang trống sạch!</h2>
+            <p class="text-sm text-muted max-w-md mx-auto">
+              Bạn chưa có câu hỏi nào bị làm sai (hoặc bạn đã khắc phục toàn bộ các câu sai trước đó). Hãy vào Phòng thi thử để kiểm tra kiến thức!
+            </p>
+            <div class="pt-2">
+              <button type="button" onclick="switchTab('tab3')"
+                class="px-6 py-3.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm transition">
+                Vào Phòng thi thử ngay
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // Group mistakes by chapter
+      const chapters = appState.courseData.chapters || [];
+      const breakdownHtml = chapters
+        .map((chap) => {
+          const count = mistakes.filter((m) => m.chapterId === chap.id).length;
+          return `
+            <div class="p-4 rounded-xl app-elevated flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-sm font-bold truncate text-main">${escapeHtml(chap.title)}</p>
+                <p class="text-xs text-muted mt-0.5">
+                  ${count > 0 ? `<span class="text-red-400 font-bold">${count} câu sai cần khắc phục</span>` : `<span class="text-green-400">Không có câu sai</span>`}
+                </p>
+              </div>
+              ${
+                count > 0
+                  ? `<button type="button" onclick="startMistakeDrill('${escapeHtml(chap.id)}')"
+                      class="shrink-0 px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-400 font-bold text-xs transition">
+                      Cày chương này (${count})
+                    </button>`
+                  : ""
+              }
+            </div>
+          `;
+        })
+        .join("");
+
+      container.innerHTML = `
+        <div class="app-card rounded-2xl p-5 sm:p-7 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-app pb-5">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-red-400">Mistake Bank • Điểm yếu cần vá gấp</span>
+              <h2 class="text-xl sm:text-2xl font-extrabold mt-1">
+                Đang tồn đọng <span class="text-red-400 font-mono">${mistakes.length}</span> câu hỏi từng làm sai
+              </h2>
+              <p class="text-xs sm:text-sm text-muted mt-1">
+                Khi trả lời đúng một câu trong chế độ Cày lại, câu đó sẽ được đánh dấu <strong>Đã khắc phục</strong> và tự động xóa khỏi Kho câu sai.
+              </p>
+            </div>
+
+            <button type="button" onclick="startMistakeDrill('all')"
+              class="w-full sm:w-auto px-6 py-4 rounded-2xl bg-red-500 hover:bg-red-400 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-red-500/20 transition flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+              </svg>
+              <span>Cày lại toàn bộ câu sai (${mistakes.length})</span>
+            </button>
+          </div>
+
+          <div class="space-y-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-muted">Thống kê số lượng câu sai theo từng chương</h3>
+            <div class="grid grid-cols-1 gap-2.5">
+              ${breakdownHtml}
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Preview List of Mistakes -->
+        <div class="app-card rounded-2xl p-5 space-y-3">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-muted">Danh sách câu hỏi đang nằm trong Kho câu sai</h3>
+          <div class="space-y-2.5">
+            ${mistakes
+              .map(
+                (m, i) => `
+                <div class="p-3.5 rounded-xl app-elevated flex items-start justify-between gap-3">
+                  <div class="text-xs sm:text-sm">
+                    <span class="font-mono font-bold text-red-400 mr-1.5">#${i + 1}</span>
+                    <span class="font-semibold text-main">${escapeHtml(m.question)}</span>
+                    <span class="block text-[11px] text-muted mt-1">${escapeHtml(m.chapterTitle)}</span>
+                  </div>
+                </div>
+              `
+              )
+              .join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. JSON IMPORT / EXPORT / SANITIZER MODAL
+    // =========================================================================
+    function openJsonModal() {
+      const feedbackEl = document.getElementById("json-modal-feedback");
+      feedbackEl.classList.add("hidden");
+      const modal = document.getElementById("json-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeJsonModal() {
+      const modal = document.getElementById("json-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function showJsonModalFeedback(msg, isError = false) {
+      const el = document.getElementById("json-modal-feedback");
+      el.textContent = msg;
+      el.className = `rounded-xl p-3 text-xs font-semibold ${
+        isError
+          ? "bg-red-500/15 border border-red-500/40 text-red-400"
+          : "bg-green-500/15 border border-green-500/40 text-green-400"
+      }`;
+      el.classList.remove("hidden");
+    }
+
+    function cleanAndParseNotebookJson(rawString) {
+      if (!rawString || !rawString.trim()) {
+        throw new Error("Nội dung JSON đang trống. Hãy dán chuỗi JSON hoặc chọn file.");
+      }
+
+      let cleaned = rawString.trim();
+
+      // Strip leading/trailing markdown code blocks ```json ... ``` or ``` ... ```
+      cleaned = cleaned.replace(/^```(?:json|JSON)?\s*/i, "").replace(/\s*```$/i, "").trim();
+
+      let parsed = null;
+      try {
+        parsed = JSON.parse(cleaned);
+      } catch (firstErr) {
+        // Try extracting between first { and last } and removing trailing commas
+        const firstBrace = cleaned.indexOf("{");
+        const lastBrace = cleaned.lastIndexOf("}");
+        if (firstBrace !== -1 && lastBrace > firstBrace) {
+          let sub = cleaned.slice(firstBrace, lastBrace + 1);
+          sub = sub.replace(/,\s*([}\]])/g, "$1");
+          try {
+            parsed = JSON.parse(sub);
+          } catch (secondErr) {
+            throw new Error("Cú pháp JSON không hợp lệ: " + secondErr.message);
+          }
+        } else {
+          throw new Error("Không tìm thấy cấu trúc đối tượng JSON hợp lệ ({ ... }).");
+        }
+      }
+
+      // Support backup wrapper format if user imports an exported progress file
+      let coursePayload = parsed.courseData ? parsed.courseData : parsed;
+      let restoredProgress = parsed._crammaster_progress || null;
+
+      if (!coursePayload || typeof coursePayload !== "object") {
+        throw new Error("Dữ liệu JSON không đúng định dạng đối tượng.");
+      }
+      if (!Array.isArray(coursePayload.chapters) || coursePayload.chapters.length === 0) {
+        throw new Error("Thiếu mảng 'chapters' hoặc danh sách chương đang rỗng.");
+      }
+
+      // Normalize chapters, flashcards, and mcqs safely
+      const normalizedChapters = coursePayload.chapters.map((chap, cIdx) => {
+        const chapId = chap.id || `chap_${cIdx + 1}`;
+        const flashcards = Array.isArray(chap.flashcards)
+          ? chap.flashcards.map((fc, fIdx) => ({
+              id: fc.id || `${chapId}_fc_${fIdx + 1}`,
+              front: String(fc.front || ""),
+              back: String(fc.back || ""),
+              source_ref: String(fc.source_ref || "")
+            }))
+          : [];
+
+        const mcqs = Array.isArray(chap.mcqs)
+          ? chap.mcqs
+              .filter((m) => Array.isArray(m.options) && m.options.length >= 2)
+              .map((m, mIdx) => ({
+                id: m.id || `${chapId}_mcq_${mIdx + 1}`,
+                question: String(m.question || ""),
+                options: m.options.map((o) => String(o)),
+                correct_index: typeof m.correct_index === "number" ? m.correct_index : 0,
+                explanation: String(m.explanation || ""),
+                source_quote: String(m.source_quote || ""),
+                difficulty: String(m.difficulty || "Cơ bản")
+              }))
+          : [];
+
+        return {
+          id: chapId,
+          title: String(chap.title || `Chương ${cIdx + 1}`),
+          summary_30s: String(chap.summary_30s || ""),
+          summary_detailed: String(chap.summary_detailed || ""),
+          source_citations: Array.isArray(chap.source_citations) ? chap.source_citations : [],
+          comparisons_and_pitfalls: Array.isArray(chap.comparisons_and_pitfalls) ? chap.comparisons_and_pitfalls : [],
+          flashcards,
+          mcqs
+        };
+      });
+
+      return {
+        courseData: {
+          course_title: String(coursePayload.course_title || "Học phần ôn thi"),
+          chapters: normalizedChapters
+        },
+        restoredProgress
+      };
+    }
+
+    function applyImportedData(rawString) {
+      try {
+        const { courseData, restoredProgress } = cleanAndParseNotebookJson(rawString);
+
+        appState.courseData = courseData;
+        appState.selectedChapterId = courseData.chapters[0].id;
+        appState.flashcardFilter = "all";
+        examConfig.selectedChapterIds = courseData.chapters.map((c) => c.id);
+
+        if (restoredProgress) {
+          appState.chapterStatus = restoredProgress.chapterStatus || {};
+          appState.flashcardMastered = restoredProgress.flashcardMastered || {};
+          appState.solvedMcqs = restoredProgress.solvedMcqs || {};
+          appState.mistakeBank = restoredProgress.mistakeBank || [];
+          if (restoredProgress.examDateTime) appState.examDateTime = restoredProgress.examDateTime;
+        } else {
+          appState.chapterStatus = {};
+          appState.flashcardMastered = {};
+          appState.solvedMcqs = {};
+          appState.mistakeBank = [];
+        }
+
+        lastExamResult = null;
+        mistakePractice.isActive = false;
+
+        saveState();
+        updateHeaderAndProgress();
+        switchTab("tab1");
+        closeJsonModal();
+
+        const totalFc = courseData.chapters.reduce((s, c) => s + c.flashcards.length, 0);
+        const totalMcq = courseData.chapters.reduce((s, c) => s + c.mcqs.length, 0);
+        showToast(
+          `Đã nạp "${courseData.course_title}" (${courseData.chapters.length} chương, ${totalFc} thẻ, ${totalMcq} câu)!`,
+          "success"
+        );
+      } catch (err) {
+        showJsonModalFeedback(err.message, true);
+      }
+    }
+
+    function importJsonFromTextarea() {
+      const raw = document.getElementById("json-paste-input").value;
+      applyImportedData(raw);
+    }
+
+    function handleJsonFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const content = e.target.result;
+        document.getElementById("json-paste-input").value = content;
+        applyImportedData(content);
+        event.target.value = "";
+      };
+      reader.onerror = function () {
+        showJsonModalFeedback("Không thể đọc file JSON từ thiết bị.", true);
+      };
+      reader.readAsText(file, "UTF-8");
+    }
+
+    function exportProgressJson() {
+      const exportPayload = {
+        ...appState.courseData,
+        _crammaster_progress: {
+          exportedAt: new Date().toISOString(),
+          examDateTime: appState.examDateTime,
+          chapterStatus: appState.chapterStatus,
+          flashcardMastered: appState.flashcardMastered,
+          solvedMcqs: appState.solvedMcqs,
+          mistakeBank: appState.mistakeBank
+        }
+      };
+
+      const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const safeSlug = (appState.courseData.course_title || "on-thi")
+        .toLowerCase()
+        .replace(/[^a-z0-9\u00C0-\u1EF9]+/gi, "-")
+        .replace(/^-|-$/g, "");
+      a.href = url;
+      a.download = `crammaster-${safeSlug || "backup"}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("Đã xuất file JSON kèm toàn bộ tiến độ!", "success");
+    }
+
+    function restoreSampleData() {
+      if (!confirm("Khôi phục về dữ liệu mẫu 'Pháp luật đại cương'? Tiến độ hiện tại sẽ được đặt lại.")) return;
+      appState.courseData = JSON.parse(JSON.stringify(SAMPLE_DATA));
+      appState.selectedChapterId = SAMPLE_DATA.chapters[0].id;
+      appState.chapterStatus = {};
+      appState.flashcardMastered = {};
+      appState.solvedMcqs = {};
+      appState.mistakeBank = [];
+      appState.flashcardFilter = "all";
+      examConfig.selectedChapterIds = SAMPLE_DATA.chapters.map((c) => c.id);
+      lastExamResult = null;
+      mistakePractice.isActive = false;
+
+      saveState();
+      updateHeaderAndProgress();
+      switchTab("tab1");
+      closeJsonModal();
+      showToast("Đã khôi phục dữ liệu mẫu Pháp luật đại cương!", "success");
+    }
+
+    function resetAllProgress() {
+      if (!confirm("Xóa toàn bộ tiến độ thuộc chương, kết quả làm đúng và Kho câu sai (giữ nguyên nội dung môn học)?")) return;
+      appState.chapterStatus = {};
+      appState.flashcardMastered = {};
+      appState.solvedMcqs = {};
+      appState.mistakeBank = [];
+      appState.examHistory = [];
+      lastExamResult = null;
+      mistakePractice.isActive = false;
+
+      saveState();
+      updateHeaderAndProgress();
+      switchTab(appState.activeTab);
+      closeJsonModal();
+      showToast("Đã reset toàn bộ tiến độ học tập!", "info");
+    }
+
+    // =========================================================================
+    // 11. GLOBAL KEYBOARD SHORTCUTS (TAB 2 FLASHCARD & TAB 3 EXAM)
+    // =========================================================================
+    document.addEventListener("keydown", (e) => {
+      // Ignore when typing in inputs/textareas/selects or when modals are open
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (!document.getElementById("json-modal").classList.contains("hidden")) return;
+      if (!document.getElementById("exam-date-modal").classList.contains("hidden")) return;
+
+      // Tab 2: Flashcard shortcuts
+      if (appState.activeTab === "tab2" && !activeExam.isRunning) {
+        if (e.code === "Space") {
+          e.preventDefault();
+          flipFlashcard();
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          handleFlashcardAgain();
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          handleFlashcardRemembered();
+        }
+        return;
+      }
+
+      // Tab 3: Active Exam shortcuts
+      if (appState.activeTab === "tab3" && activeExam.isRunning) {
+        const keyUpper = e.key.toUpperCase();
+        const optionMap = { "1": 0, "A": 0, "2": 1, "B": 1, "3": 2, "C": 2, "4": 3, "D": 3 };
+        if (optionMap[keyUpper] !== undefined) {
+          const currentQ = activeExam.questions[activeExam.currentIndex];
+          if (currentQ && optionMap[keyUpper] < currentQ.shuffledOptions.length) {
+            e.preventDefault();
+            selectExamOption(optionMap[keyUpper]);
+          }
+        } else if (e.key === "Enter" || e.key === "ArrowRight") {
+          e.preventDefault();
+          if (activeExam.currentIndex < activeExam.questions.length - 1) {
+            goToExamQuestion(activeExam.currentIndex + 1);
+          }
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          if (activeExam.currentIndex > 0) {
+            goToExamQuestion(activeExam.currentIndex - 1);
+          }
+        }
+        return;
+      }
+
+      // Tab 4: Mistake Bank active drill shortcuts
+      if (appState.activeTab === "tab4" && mistakePractice.isActive) {
+        const keyUpper = e.key.toUpperCase();
+        const optionMap = { "1": 0, "A": 0, "2": 1, "B": 1, "3": 2, "C": 2, "4": 3, "D": 3 };
+        if (mistakePractice.selectedOption === null && optionMap[keyUpper] !== undefined) {
+          e.preventDefault();
+          answerMistakeQuestion(optionMap[keyUpper]);
+        } else if (mistakePractice.selectedOption !== null && (e.key === "Enter" || e.key === "ArrowRight")) {
+          e.preventDefault();
+          nextMistakeQuestion();
+        }
+      }
+    });
+
+    // =========================================================================
+    // 12. INITIALIZATION
+    // =========================================================================
+    function initApp() {
+      loadState();
+      applyTheme();
+      updateHeaderAndProgress();
+      switchTab(appState.activeTab || "tab1");
+
+      // Refresh countdown every 15 seconds
+      setInterval(() => {
+        updateHeaderAndProgress();
+      }, 15000);
+    }
+
+    window.addEventListener("DOMContentLoaded", initApp);
+  </script>
+</body>
+</html>
