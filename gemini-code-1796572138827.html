@@ -1,0 +1,3502 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CramMaster — Ứng Dụng Ôn Thi Cấp Tốc (7 Chương)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            night: {
+              bg: '#0f172a',
+              card: '#1e293b',
+              elevated: '#263349',
+              border: '#334155',
+              text: '#f1f5f9',
+              muted: '#94a3b8',
+            },
+            brand: {
+              accent: '#38bdf8',
+              success: '#22c55e',
+              danger: '#ef4444',
+              warning: '#f59e0b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg-main: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-elevated: #f8fafc;
+      --border-color: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+    }
+
+    html.dark {
+      --bg-main: #0f172a;
+      --bg-card: #1e293b;
+      --bg-elevated: #273549;
+      --border-color: #334155;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+      overflow-x: hidden;
+    }
+
+    .app-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .app-elevated {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+    }
+
+    .text-main {
+      color: var(--text-main);
+    }
+
+    .text-muted {
+      color: var(--text-muted);
+    }
+
+    .border-app {
+      border-color: var(--border-color);
+    }
+
+    /* 3D Flashcard Flip */
+    .perspective-1200 {
+      perspective: 1200px;
+    }
+
+    .flashcard-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .flashcard-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .flashcard-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-radius: 1.25rem;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      box-shadow: 0 20px 35px -15px rgba(0, 0, 0, 0.35);
+    }
+
+    .flashcard-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.55);
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes pulseBorder {
+      0%, 100% { border-color: #ef4444; }
+      50% { border-color: rgba(239, 68, 68, 0.35); }
+    }
+    .urgent-pulse {
+      animation: pulseBorder 1.2s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- FIXED STICKY HEADER -->
+  <header id="app-header" class="sticky top-0 z-40 app-card border-b backdrop-blur-md bg-opacity-95">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3">
+      <!-- Top Row: Course Title, Countdown & Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <!-- Course Title -->
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center shrink-0 text-sky-400">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400">CramMaster</span>
+              <span id="header-chapter-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-500/15 text-muted font-medium hidden sm:inline-block">7 chương</span>
+            </div>
+            <h1 id="header-course-title" class="text-sm sm:text-base font-bold truncate text-main" title="Tên học phần">
+              Pháp luật đại cương (TLAW0111)
+            </h1>
+          </div>
+        </div>
+
+        <!-- Countdown Pill (Clickable to set Exam Date) -->
+        <button id="countdown-trigger" type="button" onclick="openExamDateModal()"
+          class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl app-elevated hover:border-sky-400/60 transition text-left group order-3 sm:order-2 w-full sm:w-auto justify-between sm:justify-start">
+          <div class="flex items-center gap-2">
+            <span class="text-amber-400 shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+              </svg>
+            </span>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span id="countdown-display" class="font-mono text-xs sm:text-sm font-bold text-sky-400">03 Ngày : 00 Giờ : 00 Phút</span>
+                <span class="text-[10px] text-muted underline group-hover:text-sky-400">Đặt lịch</span>
+              </div>
+              <p id="countdown-advice" class="text-[11px] text-muted truncate max-w-[270px] sm:max-w-[340px]">
+                Lộ trình ổn định: Duy trì ôn tập đều đặn.
+              </p>
+            </div>
+          </div>
+        </button>
+
+        <!-- Action Buttons: Theme Toggle & Import JSON -->
+        <div class="flex items-center gap-2 order-2 sm:order-3 shrink-0">
+          <button id="theme-toggle-btn" type="button" onclick="toggleTheme()" aria-label="Chuyển đổi giao diện Sáng/Tối"
+            class="p-2.5 rounded-xl app-elevated hover:border-sky-400/60 transition text-muted hover:text-main" title="Đổi giao diện Sáng / Tối">
+            <svg id="icon-sun" class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+            </svg>
+            <svg id="icon-moon" class="w-5 h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </button>
+
+          <button type="button" onclick="openJsonModal()"
+            class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs sm:text-sm shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+            </svg>
+            <span>Nạp dữ liệu JSON</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Row: Overall Progress Bar -->
+      <div class="mt-2.5 pt-2 border-t border-app grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-6 text-xs">
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <span class="text-muted font-medium">Tiến độ thuộc chương</span>
+            <span id="progress-chapters-text" class="font-mono font-bold text-green-400">0% (0/7 chương)</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-700/40 overflow-hidden">
+            <div id="progress-chapters-bar" class="h-full bg-green-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <span class="text-muted font-medium">Trắc nghiệm đã làm đúng</span>
+            <span id="progress-mcqs-text" class="font-mono font-bold text-sky-400">0 / 35 câu đúng</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-700/40 overflow-hidden">
+            <div id="progress-mcqs-bar" class="h-full bg-sky-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN 4-TAB NAVIGATION BAR (Hidden during active Exam Focus Mode) -->
+    <nav id="main-nav" class="border-t border-app bg-opacity-95">
+      <div class="max-w-7xl mx-auto px-2 sm:px-6 grid grid-cols-4 gap-1 py-1.5">
+        <button type="button" data-tab="tab1" onclick="switchTab('tab1')"
+          class="tab-btn flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition min-h-[46px]">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+          </svg>
+          <span class="truncate">Kiến thức 3 tầng</span>
+        </button>
+
+        <button type="button" data-tab="tab2" onclick="switchTab('tab2')"
+          class="tab-btn flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition min-h-[46px]">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/>
+          </svg>
+          <span class="truncate">Flashcard</span>
+        </button>
+
+        <button type="button" data-tab="tab3" onclick="switchTab('tab3')"
+          class="tab-btn flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition min-h-[46px]">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+          </svg>
+          <span class="truncate">Phòng thi thử</span>
+        </button>
+
+        <button type="button" data-tab="tab4" onclick="switchTab('tab4')"
+          class="tab-btn relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition min-h-[46px]">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+          </svg>
+          <span class="truncate">Kho câu sai</span>
+          <span id="nav-mistake-badge" class="hidden px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-red-500 text-white">0</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- MAIN CONTENT WORKSPACE -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: BẢN ĐỒ KIẾN THỨC & TÓM TẮT 3 TẦNG                   -->
+    <!-- ========================================================= -->
+    <section id="view-tab1" class="tab-view">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left Sidebar (Desktop) / Compact Selector (Mobile) -->
+        <aside class="lg:col-span-4 app-card rounded-2xl p-3 sm:p-4 lg:sticky lg:top-36">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-muted">Bản đồ chương học (<span id="sidebar-chap-count">7</span>)</h2>
+            <span class="text-[11px] text-muted">Bấm nhãn đổi trạng thái</span>
+          </div>
+          <div id="chapter-list-container" class="flex lg:flex-col gap-2.5 overflow-x-auto lg:overflow-y-auto lg:max-h-[calc(100vh-13rem)] no-scrollbar pb-1 lg:pb-0 pr-0 lg:pr-1">
+            <!-- Populated dynamically -->
+          </div>
+        </aside>
+
+        <!-- Main Chapter Content Area -->
+        <div class="lg:col-span-8 space-y-5">
+          <div id="chapter-detail-container" class="app-card rounded-2xl p-4 sm:p-6">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Comparisons & Pitfalls Section -->
+          <div id="chapter-pitfalls-container" class="app-card rounded-2xl p-4 sm:p-6">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: FLASHCARD THÔNG MINH (VÒNG LẶP GHI NHỚ)            -->
+    <!-- ========================================================= -->
+    <section id="view-tab2" class="tab-view hidden">
+      <div class="max-w-3xl mx-auto space-y-4">
+        <!-- Top Filter & Session Progress Bar -->
+        <div class="app-card rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 flex-1 min-w-0">
+            <label for="fc-chapter-filter" class="text-xs font-bold uppercase tracking-wider text-muted shrink-0">Phạm vi:</label>
+            <select id="fc-chapter-filter" onchange="onFlashcardFilterChange()"
+              class="w-full sm:w-auto flex-1 min-w-0 px-3 py-2 rounded-xl app-elevated text-sm font-medium text-main focus:outline-none focus:border-sky-400">
+            </select>
+          </div>
+          <div class="flex items-center justify-between sm:justify-end gap-3 text-xs shrink-0">
+            <span id="fc-queue-counter" class="font-mono font-semibold text-sky-400">Còn lại: 0 thẻ</span>
+            <button type="button" onclick="resetFlashcardSession()"
+              class="px-3 py-1.5 rounded-lg app-elevated hover:border-sky-400/60 text-muted hover:text-main font-medium transition">
+              Học lại phiên
+            </button>
+          </div>
+        </div>
+
+        <!-- Flashcard Interactive Stage -->
+        <div id="fc-stage-container">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Keyboard Shortcut Legend -->
+        <div class="hidden sm:flex items-center justify-center gap-6 text-xs text-muted pt-1">
+          <span><kbd class="px-2 py-1 rounded app-elevated font-mono text-[11px]">Space</kbd> Lật thẻ</span>
+          <span><kbd class="px-2 py-1 rounded app-elevated font-mono text-[11px]">←</kbd> Chưa nhớ (Ôn lại)</span>
+          <span><kbd class="px-2 py-1 rounded app-elevated font-mono text-[11px]">→</kbd> Đã nhớ</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: PHÒNG THI THỬ ÁP LỰC THỜI GIAN (EXAM SIMULATOR)     -->
+    <!-- ========================================================= -->
+    <section id="view-tab3" class="tab-view hidden">
+      <!-- 3A. Exam Configuration Screen -->
+      <div id="exam-setup-view" class="max-w-3xl mx-auto app-card rounded-2xl p-5 sm:p-7 space-y-6">
+        <div class="border-b border-app pb-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Exam Simulator</span>
+          <h2 class="text-xl sm:text-2xl font-bold mt-1">Cấu hình phòng thi thử áp lực thời gian</h2>
+          <p class="text-sm text-muted mt-1">Đáp án và giải thích bị khóa hoàn toàn cho đến khi nộp bài. Mọi câu làm sai sẽ tự động chuyển vào Kho câu sai.</p>
+        </div>
+
+        <!-- Chapter Scope Multi-select -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-sm font-bold">1. Chọn phạm vi chương thi</label>
+            <button type="button" onclick="toggleAllExamChapters()" class="text-xs font-semibold text-sky-400 hover:underline">
+              Chọn / Bỏ chọn tất cả
+            </button>
+          </div>
+          <div id="exam-chapter-checkboxes" class="grid grid-cols-1 gap-2 max-h-[300px] overflow-y-auto pr-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Question Count -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-sm font-bold">2. Số lượng câu hỏi</label>
+            <span id="exam-available-count" class="text-xs font-mono text-muted">Khả dụng: 0 câu</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2.5" id="exam-count-options">
+            <button type="button" data-count="10" onclick="selectExamCount(10)" class="exam-count-btn py-3 rounded-xl font-bold text-sm border transition">10 câu</button>
+            <button type="button" data-count="20" onclick="selectExamCount(20)" class="exam-count-btn py-3 rounded-xl font-bold text-sm border transition">20 câu</button>
+            <button type="button" data-count="40" onclick="selectExamCount(40)" class="exam-count-btn py-3 rounded-xl font-bold text-sm border transition">40 câu</button>
+            <button type="button" data-count="all" onclick="selectExamCount('all')" class="exam-count-btn py-3 rounded-xl font-bold text-sm border transition">Tất cả</button>
+          </div>
+        </div>
+
+        <!-- Time Limit -->
+        <div class="space-y-2.5">
+          <label class="text-sm font-bold block">3. Thời gian làm bài</label>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5" id="exam-time-options">
+            <button type="button" data-time="10" onclick="selectExamTime(10)" class="exam-time-btn py-3 rounded-xl font-bold text-sm border transition">10 phút</button>
+            <button type="button" data-time="15" onclick="selectExamTime(15)" class="exam-time-btn py-3 rounded-xl font-bold text-sm border transition">15 phút</button>
+            <button type="button" data-time="30" onclick="selectExamTime(30)" class="exam-time-btn py-3 rounded-xl font-bold text-sm border transition">30 phút</button>
+            <button type="button" data-time="45" onclick="selectExamTime(45)" class="exam-time-btn py-3 rounded-xl font-bold text-sm border transition">45 phút</button>
+            <button type="button" data-time="0" onclick="selectExamTime(0)" class="exam-time-btn py-3 rounded-xl font-bold text-sm border transition col-span-2 sm:col-span-1">Không giới hạn</button>
+          </div>
+        </div>
+
+        <!-- Start Exam Button -->
+        <div class="pt-2">
+          <button type="button" onclick="startExam()"
+            class="w-full py-4 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-base shadow-lg shadow-sky-500/20 transition flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <polygon points="5 3 19 12 5 21 5 3"/>
+            </svg>
+            <span>Bắt đầu làm bài thi</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3B. Active Exam Focus Mode (Single Column, Distraction-free) -->
+      <div id="exam-active-view" class="hidden max-w-3xl mx-auto space-y-4">
+        <!-- Exam Top Bar -->
+        <div id="exam-timer-bar" class="app-card rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 border-2 border-transparent">
+          <div class="flex items-center gap-3">
+            <button type="button" onclick="abortExam()" class="px-3 py-2 rounded-xl app-elevated hover:border-red-400/60 text-xs font-semibold text-muted hover:text-red-400 transition">
+              Thoát
+            </button>
+            <div>
+              <span class="text-[11px] uppercase tracking-wider text-muted font-bold block">Thời gian còn lại</span>
+              <span id="exam-live-timer" class="font-mono text-lg sm:text-xl font-extrabold text-sky-400">15:00</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <span id="exam-answered-status" class="text-xs font-mono text-muted">Đã làm: 0/10</span>
+            <button type="button" onclick="confirmSubmitExam()"
+              class="px-5 py-2.5 rounded-xl bg-green-500 hover:bg-green-400 text-slate-950 font-extrabold text-sm shadow transition">
+              Nộp bài
+            </button>
+          </div>
+        </div>
+
+        <!-- Question Navigator Palette -->
+        <div class="app-card rounded-2xl p-3.5">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-muted">Bảng câu hỏi (Nhảy nhanh)</span>
+            <span class="text-[11px] text-muted hidden sm:inline">Phím tắt: 1-4 / A-D chọn đáp án • Enter / → câu tiếp</span>
+          </div>
+          <div id="exam-question-grid" class="flex flex-wrap gap-1.5">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Current Question Card -->
+        <div id="exam-question-card" class="app-card rounded-2xl p-5 sm:p-7 space-y-5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- 3C. Exam Result & Detailed Review Screen -->
+      <div id="exam-result-view" class="hidden max-w-4xl mx-auto space-y-6">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: KHO CÂU SAI (MISTAKE BANK)                         -->
+    <!-- ========================================================= -->
+    <section id="view-tab4" class="tab-view hidden">
+      <div id="mistake-bank-container" class="max-w-4xl mx-auto space-y-5">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: NẠP DỮ LIỆU JSON / XUẤT TIẾN ĐỘ / RESET          -->
+  <!-- ========================================================= -->
+  <div id="json-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="app-card rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-app flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold">Quản lý dữ liệu học phần (JSON)</h3>
+          <p class="text-xs text-muted">Dán mã JSON từ Gemini Notebook hoặc tải lên file .json từ máy tính</p>
+        </div>
+        <button type="button" onclick="closeJsonModal()" class="p-2 rounded-xl app-elevated text-muted hover:text-main">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <!-- File Upload Box -->
+        <div class="app-elevated rounded-xl p-4 border-dashed border-2 border-app text-center">
+          <input type="file" id="json-file-input" accept=".json,application/json" class="hidden" onchange="handleJsonFileUpload(event)" />
+          <button type="button" onclick="document.getElementById('json-file-input').click()"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-500/15 text-sky-400 border border-sky-400/30 hover:bg-sky-500/25 font-semibold text-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+            </svg>
+            <span>Chọn file .JSON từ máy tính</span>
+          </button>
+          <p class="text-xs text-muted mt-2">Hỗ trợ file JSON xuất từ Gemini Notebook hoặc file sao lưu tiến độ của ứng dụng.</p>
+        </div>
+
+        <!-- Textarea Paste -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="json-paste-input" class="text-xs font-bold uppercase tracking-wider text-muted">Hoặc dán trực tiếp chuỗi JSON vào đây:</label>
+            <span class="text-[11px] text-sky-400">Tự động lọc bỏ ```json ... ```</span>
+          </div>
+          <textarea id="json-paste-input" rows="7"
+            placeholder='Dán nội dung JSON vào đây... (Kể cả khi dính thẻ ```json ở đầu và ``` ở cuối, hệ thống sẽ tự động làm sạch)'
+            class="w-full rounded-xl app-elevated p-3 font-mono text-xs text-main focus:outline-none focus:border-sky-400 resize-y"></textarea>
+        </div>
+
+        <!-- Error / Success Alert -->
+        <div id="json-modal-feedback" class="hidden rounded-xl p-3 text-xs font-medium"></div>
+
+        <!-- Primary Import Action -->
+        <button type="button" onclick="importJsonFromTextarea()"
+          class="w-full py-3.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm shadow transition">
+          Nạp & Áp dụng dữ liệu ngay
+        </button>
+
+        <!-- Export & Reset Tools -->
+        <div class="pt-3 border-t border-app flex flex-wrap items-center justify-between gap-2.5">
+          <button type="button" onclick="exportProgressJson()"
+            class="flex-1 min-w-[160px] py-2.5 px-3 rounded-xl app-elevated hover:border-green-400/60 text-green-400 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            <span>Xuất tiến độ (.JSON)</span>
+          </button>
+
+          <button type="button" onclick="restoreSampleData()"
+            class="flex-1 min-w-[160px] py-2.5 px-3 rounded-xl app-elevated hover:border-amber-400/60 text-amber-400 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+            <span>Nạp lại dữ liệu mẫu (7 chương)</span>
+          </button>
+
+          <button type="button" onclick="resetAllProgress()"
+            class="flex-1 min-w-[160px] py-2.5 px-3 rounded-xl app-elevated hover:border-red-400/60 text-red-400 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+            <span>Reset tiến độ học</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: CÀI ĐẶT NGÀY GIỜ THI KTHP                        -->
+  <!-- ========================================================= -->
+  <div id="exam-date-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="app-card rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-app pb-3">
+        <h3 class="text-base font-bold">Cài đặt ngày giờ thi KTHP</h3>
+        <button type="button" onclick="closeExamDateModal()" class="p-1.5 rounded-lg app-elevated text-muted hover:text-main">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <label for="exam-datetime-input" class="text-xs font-semibold text-muted block">Chọn thời điểm bắt đầu ca thi:</label>
+        <input type="datetime-local" id="exam-datetime-input"
+          class="w-full px-3.5 py-3 rounded-xl app-elevated text-sm font-mono text-main focus:outline-none focus:border-sky-400" />
+        <div class="flex gap-2">
+          <button type="button" onclick="setQuickExamOffset(24)" class="flex-1 py-2 rounded-lg app-elevated text-xs font-semibold hover:border-sky-400/60">+24 giờ (Cấp tốc)</button>
+          <button type="button" onclick="setQuickExamOffset(72)" class="flex-1 py-2 rounded-lg app-elevated text-xs font-semibold hover:border-sky-400/60">+3 ngày</button>
+          <button type="button" onclick="setQuickExamOffset(168)" class="flex-1 py-2 rounded-lg app-elevated text-xs font-semibold hover:border-sky-400/60">+7 ngày</button>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeExamDateModal()" class="px-4 py-2.5 rounded-xl app-elevated text-xs font-semibold">Hủy</button>
+        <button type="button" onclick="saveExamDateTime()" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs">Lưu lịch thi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- APPLICATION SCRIPT -->
+  <script>
+    // =========================================================================
+    // 1. BUILT-IN 7-CHAPTER DATASET (PHÁP LUẬT ĐẠI CƯƠNG - TLAW0111)
+    // =========================================================================
+    const SAMPLE_DATA = {
+      course_title: "Pháp luật đại cương (TLAW0111 — Đủ 7 Chương)",
+      chapters: [
+        {
+          id: "chap_1",
+          title: "Chương 1: Những vấn đề lý luận cơ bản về Nhà nước – Nhà nước CHXHCN Việt Nam",
+          summary_30s: "- **Nhà nước** là sản phẩm của xã hội phát triển đến giai đoạn nhất định, gắn liền với 2 tiền đề: **chế độ tư hữu** và **mâu thuẫn giai cấp** không thể điều hòa được.\n- Bản chất Nhà nước gồm 2 thuộc tính thống nhất: **Tính giai cấp** và **Tính xã hội**.\n- **5 đặc trưng của Nhà nước**: Quyền lực công cộng đặc biệt; Phân chia dân cư theo đơn vị hành chính - lãnh thổ; Có chủ quyền quốc gia; Ban hành pháp luật và quản lý xã hội bằng pháp luật; Quy định và thu thuế bắt buộc.\n- **Bộ máy Nhà nước CHXHCN Việt Nam**: **Quốc hội & HĐND** (cơ quan quyền lực nhà nước); **Chính phủ & UBND** (cơ quan hành chính nhà nước); **TAND** (cơ quan xét xử); **VKSND** (thực hành quyền công tố và kiểm sát hoạt động tư pháp).",
+          summary_detailed: "- **1.1. Những vấn đề lý luận cơ bản về Nhà nước**:\n  + **Nguồn gốc**: Theo học thuyết Mác - Lênin, Nhà nước ra đời do sự xuất hiện chế độ tư hữu về tư liệu sản xuất và sự phân hóa xã hội thành các giai cấp đối kháng.\n  + **Bản chất**: Thống nhất giữa **tính giai cấp** (công cụ chuyên chính bảo vệ lợi ích giai cấp thống trị) và **tính xã hội** (tổ chức quản lý công việc chung, bảo vệ trật tự và lợi ích cộng đồng).\n  + **Hình thức Nhà nước** gồm 3 yếu tố: **Hình thức chính thể** (Quân chủ tuyệt đối/hạn chế và Cộng hòa quý tộc/dân chủ), **Hình thức cấu trúc** (Nhà nước đơn nhất và Nhà nước liên bang), **Chế độ chính trị** (Dân chủ và Phản dân chủ).\n- **1.2. Nhà nước CHXHCN Việt Nam**:\n  + **Hình thức**: Chính thể Cộng hòa dân chủ (XHCN), cấu trúc Nhà nước đơn nhất, chế độ chính trị dân chủ.\n  + **Cơ quan quyền lực nhà nước**: Quốc hội (cao nhất) và Hội đồng nhân dân các cấp (do nhân dân trực tiếp bầu ra).\n  + **Cơ quan hành chính nhà nước**: Chính phủ (cơ quan hành chính cao nhất, cơ quan chấp hành của Quốc hội) và Ủy ban nhân dân các cấp.\n  + **Cơ quan tư pháp**: Tòa án nhân dân (thực hiện quyền tư pháp - xét xử) và Viện kiểm sát nhân dân (thực hành quyền công tố, kiểm sát hoạt động tư pháp).\n  + *Lưu ý*: **Đảng Cộng sản Việt Nam** là lực lượng lãnh đạo Nhà nước và xã hội, thuộc **hệ thống chính trị** chứ không phải một cơ quan trong bộ máy nhà nước.",
+          source_citations: [
+            {
+              source_name: "Đề cương học phần TLAW0111 & Giáo trình PLĐC - Chương 1, Mục 1.1",
+              exact_quote: "Nhà nước là sản phẩm của một xã hội đã phát triển đến một giai đoạn nhất định, gắn với hai yếu tố cơ bản là tư hữu và giai cấp; có quyền lực công cộng đặc biệt, phân chia dân cư theo đơn vị hành chính lãnh thổ và có chủ quyền quốc gia."
+            },
+            {
+              source_name: "Hiến pháp 2013 & Giáo trình PLĐC - Chương 1, Mục 1.2.3",
+              exact_quote: "Quốc hội và Hội đồng nhân dân các cấp là hệ thống cơ quan quyền lực nhà nước; Chính phủ và Ủy ban nhân dân các cấp là hệ thống cơ quan hành chính nhà nước; Tòa án nhân dân thực hiện quyền xét xử."
+            }
+          ],
+          comparisons_and_pitfalls: [
+            {
+              topic: "Cơ quan quyền lực nhà nước vs. Cơ quan hành chính nhà nước",
+              distinction: "Cơ quan quyền lực nhà nước gồm Quốc hội và HĐND các cấp (do dân bầu trực tiếp). Cơ quan hành chính nhà nước gồm Chính phủ và UBND các cấp (do cơ quan quyền lực cùng cấp bầu ra).",
+              exam_trap: "Đề thi hay gài bẫy: 'Cơ quan nào sau đây là cơ quan hành chính nhà nước?' -> Đáp án chuẩn là Ủy ban nhân dân (hoặc Chính phủ), KHÔNG nhầm với Hội đồng nhân dân."
+            },
+            {
+              topic: "Vị trí của Đảng Cộng sản Việt Nam trong Hệ thống chính trị",
+              distinction: "Hệ thống chính trị Việt Nam gồm 3 trụ cột: Đảng Cộng sản Việt Nam, Nhà nước CHXHCN Việt Nam, và Mặt trận Tổ quốc Việt Nam cùng các tổ chức chính trị - xã hội.",
+              exam_trap: "Đảng Cộng sản Việt Nam thuộc Hệ thống chính trị, KHÔNG thuộc cơ quan hành pháp hay cơ quan quyền lực nhà nước."
+            }
+          ],
+          flashcards: [
+            {
+              id: "fc_1_1",
+              front: "Theo học thuyết Mác - Lênin, hai tiền đề trực tiếp dẫn đến sự ra đời của Nhà nước là gì?",
+              back: "Sự xuất hiện chế độ tư hữu về tư liệu sản xuất và sự phân hóa xã hội thành các giai cấp có mâu thuẫn đối kháng không thể điều hòa được.",
+              source_ref: "Chương 1, Mục 1.1.1"
+            },
+            {
+              id: "fc_1_2",
+              front: "Hình thức Nhà nước được cấu thành từ 3 yếu tố nào?",
+              back: "1. Hình thức chính thể\n2. Hình thức cấu trúc nhà nước\n3. Chế độ chính trị",
+              source_ref: "Chương 1, Mục 1.1.2"
+            },
+            {
+              id: "fc_1_3",
+              front: "Hệ thống cơ quan quyền lực nhà nước của CHXHCN Việt Nam gồm những cơ quan nào?",
+              back: "Quốc hội và Hội đồng nhân dân các cấp.",
+              source_ref: "Chương 1, Mục 1.2.3 & Hiến pháp 2013"
+            },
+            {
+              id: "fc_1_4",
+              front: "Cơ quan hành chính nhà nước ở địa phương của nước CHXHCN Việt Nam là cơ quan nào?",
+              back: "Ủy ban nhân dân các cấp (ở trung ương là Chính phủ).",
+              source_ref: "Chương 1, Mục 1.2.3"
+            },
+            {
+              id: "fc_1_5",
+              front: "Đảng Cộng sản Việt Nam là thiết chế thuộc hệ thống nào?",
+              back: "Hệ thống chính trị (giữ vai trò lãnh đạo Nhà nước và xã hội theo Điều 4 Hiến pháp 2013).",
+              source_ref: "Chương 1, Mục 1.2.3"
+            }
+          ],
+          mcqs: [
+            {
+              id: "mcq_1_1",
+              question: "Cơ quan nào sau đây là cơ quan hành chính của nước Cộng hòa xã hội chủ nghĩa Việt Nam?",
+              options: [
+                "Ủy ban nhân dân",
+                "Hội đồng nhân dân",
+                "Tòa án nhân dân",
+                "Viện kiểm sát nhân dân"
+              ],
+              correct_index: 0,
+              explanation: "Trong bộ máy Nhà nước CHXHCN Việt Nam, Chính phủ là cơ quan hành chính nhà nước cao nhất và Ủy ban nhân dân là cơ quan hành chính nhà nước ở địa phương. Hội đồng nhân dân là cơ quan quyền lực nhà nước ở địa phương.",
+              source_quote: "Chương 1, Mục 1.2.3. Bộ máy Nhà nước Cộng hòa xã hội chủ nghĩa Việt Nam.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_1_2",
+              question: "Hệ thống cơ quan quyền lực của Nhà nước CHXHCN Việt Nam bao gồm những cơ quan nào?",
+              options: [
+                "Quốc hội và Hội đồng nhân dân các cấp",
+                "Quốc hội, Chính phủ và Tòa án nhân dân",
+                "Quốc hội và Chính phủ",
+                "Quốc hội và Tòa án nhân dân"
+              ],
+              correct_index: 0,
+              explanation: "Quốc hội là cơ quan quyền lực nhà nước cao nhất, còn Hội đồng nhân dân là cơ quan quyền lực nhà nước ở địa phương, đều do cử tri trực tiếp bầu ra.",
+              source_quote: "Chương 1, Mục 1.2.3 & Hiến pháp nước CHXHCN Việt Nam 2013.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_1_3",
+              question: "Đảng Cộng sản Việt Nam là thiết chế thuộc hệ thống nào dưới đây?",
+              options: [
+                "Hệ thống chính trị",
+                "Cơ quan hành pháp",
+                "Hệ thống cơ quan quản lý nhà nước",
+                "Hệ thống cơ quan quyền lực nhà nước"
+              ],
+              correct_index: 0,
+              explanation: "Đảng Cộng sản Việt Nam là một thành tố giữ vai trò hạt nhân lãnh đạo trong Hệ thống chính trị Việt Nam, không phải một cơ quan thuộc bộ máy nhà nước.",
+              source_quote: "Chương 1, Mục 1.2.3 & Điều 4 Hiến pháp 2013.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_1_4",
+              question: "Khẳng định nào sau đây KHÔNG đúng về đặc trưng của Nhà nước?",
+              options: [
+                "Nhà nước phân chia dân cư theo huyết thống và tôn giáo",
+                "Nhà nước thiết lập quyền lực công cộng đặc biệt tách rời khỏi xã hội",
+                "Nhà nước có chủ quyền quốc gia",
+                "Nhà nước quy định và thực hiện việc thu các loại thuế dưới hình thức bắt buộc"
+              ],
+              correct_index: 0,
+              explanation: "Nhà nước phân chia dân cư theo các đơn vị hành chính - lãnh thổ chứ không phân chia theo quan hệ huyết thống (đặc trưng của tổ chức thị tộc - bộ lạc nguyên thủy).",
+              source_quote: "Chương 1, Mục 1.1.1. Nguồn gốc, bản chất, đặc điểm của Nhà nước.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_1_5",
+              question: "Cơ quan nào trong bộ máy Nhà nước CHXHCN Việt Nam thực hiện quyền tư pháp (xét xử)?",
+              options: [
+                "Tòa án nhân dân",
+                "Viện kiểm sát nhân dân",
+                "Thanh tra Chính phủ",
+                "Bộ Tư pháp"
+              ],
+              correct_index: 0,
+              explanation: "Theo Điều 102 Hiến pháp 2013, Tòa án nhân dân là cơ quan xét xử của nước CHXHCN Việt Nam, thực hiện quyền tư pháp.",
+              source_quote: "Chương 1, Mục 1.2.3. Bộ máy Nhà nước CHXHCN Việt Nam.",
+              difficulty: "Cơ bản"
+            }
+          ]
+        },
+        {
+          id: "chap_2",
+          title: "Chương 2: Những vấn đề lý luận cơ bản về pháp luật – Pháp luật CHXHCN Việt Nam",
+          summary_30s: "- **Pháp luật** có 3 thuộc tính: **Tính quy phạm phổ biến**, **Tính xác định chặt chẽ về mặt hình thức**, **Tính được bảo đảm thực hiện bằng nhà nước**.\n- **Quy phạm pháp luật (QPPL)** gồm 3 bộ phận: **Giả định**, **Quy định**, **Chế tài** (không bắt buộc có đủ 3 phần và trật tự có thể thay đổi; 1 QPPL có thể nằm trong nhiều điều luật).\n- **Quan hệ pháp luật (QHPL)** cấu thành từ 3 yếu tố: **Chủ thể**, **Khách thể**, và **Nội dung** (quyền và nghĩa vụ pháp lý của chủ thể).\n- **Vi phạm pháp luật** gồm 4 mặt cấu thành: **Mặt khách quan** (hành vi trái PL, hậu quả, quan hệ nhân quả), **Mặt chủ quan** (lỗi, động cơ, mục đích), **Chủ thể**, **Khách thể**.",
+          summary_detailed: "- **2.1. Lý luận cơ bản về pháp luật**:\n  + **Hình thức pháp luật**: Gồm 3 hình thức cơ bản là **Tập quán pháp**, **Tiền lệ pháp (Án lệ)**, và **Văn bản quy phạm pháp luật** (hình thức chủ yếu ở Việt Nam).\n  + **Quy phạm pháp luật**: Là quy tắc xử sự chung do Nhà nước ban hành/thừa nhận. Gồm 3 bộ phận logic: **Giả định** (ai, hoàn cảnh nào), **Quy định** (được làm/phải làm/cấm làm gì), **Chế tài** (hậu quả bất lợi).\n  + **Quan hệ pháp luật**: Cấu thành bởi **Chủ thể** (cá nhân, tổ chức có năng lực chủ thể = năng lực pháp luật + năng lực hành vi), **Nội dung** (quyền và nghĩa vụ pháp lý), **Khách thể** (lợi ích vật chất, tinh thần mà các bên hướng tới). Căn cứ phát sinh/thay đổi/chấm dứt là **Sự kiện pháp lý** (Sự biến pháp lý & Hành vi pháp lý).\n  + **Thực hiện pháp luật** có 4 hình thức: **Tuân thủ pháp luật** (kiềm chế không làm điều cấm), **Thi hành pháp luật** (chủ động thực hiện nghĩa vụ), **Sử dụng pháp luật** (thực hiện quyền), **Áp dụng pháp luật** (do cơ quan/người có thẩm quyền tiến hành).\n  + **Vi phạm pháp luật**: Gồm **Mặt khách quan** (hành vi trái pháp luật, hậu quả thiệt hại, mối quan hệ nhân quả), **Mặt chủ quan** (lỗi cố ý/vô ý, động cơ, mục đích), **Chủ thể** (có năng lực trách nhiệm pháp lý), **Khách thể** (quan hệ xã hội được PL bảo vệ bị xâm hại).\n- **2.2. Hệ thống văn bản QPPL Việt Nam**:\n  + **Hiến pháp** có hiệu lực pháp lý cao nhất; tiếp đến là Bộ luật, Luật, Nghị quyết của Quốc hội; Pháp lệnh của UBTVQH; Lệnh/Quyết định của Chủ tịch nước; Nghị định của Chính phủ; Quyết định của Thủ tướng; Thông tư của Bộ trưởng...",
+          source_citations: [
+            {
+              source_name: "Giáo trình PLĐC - Chương 3 (Quy phạm pháp luật) & Chương 4 (Quan hệ pháp luật)",
+              exact_quote: "Cấu thành của quan hệ pháp luật bao gồm: Chủ thể, khách thể và nội dung. Một quy phạm pháp luật có thể được trình bày trong nhiều điều luật khác nhau và trật tự các bộ phận không cố định."
+            },
+            {
+              source_name: "Giáo trình PLĐC - Chương 5, Mục 5.1.2 (Cấu thành vi phạm pháp luật)",
+              exact_quote: "Mặt khách quan của vi phạm pháp luật bao gồm: Hành vi trái pháp luật, hậu quả gây ra cho xã hội, mối quan hệ nhân quả giữa hành vi trái pháp luật và hậu quả gây ra cho xã hội, cùng thời gian, địa điểm, công cụ vi phạm."
+            }
+          ],
+          comparisons_and_pitfalls: [
+            {
+              topic: "Cấu thành Quan hệ pháp luật vs. Cấu thành Vi phạm pháp luật",
+              distinction: "Quan hệ pháp luật gồm 3 yếu tố: Chủ thể, Khách thể, Nội dung. Vi phạm pháp luật gồm 4 yếu tố: Mặt khách quan, Mặt chủ quan, Chủ thể, Khách thể.",
+              exam_trap: "Đề thi thường trộn lẫn 4 yếu tố của vi phạm pháp luật vào đáp án nhiễu của câu hỏi về cấu thành quan hệ pháp luật!"
+            },
+            {
+              topic: "Văn bản quy phạm pháp luật vs. Văn bản áp dụng pháp luật",
+              distinction: "Văn bản QPPL chứa quy tắc xử sự chung, áp dụng nhiều lần. Văn bản áp dụng pháp luật (Quyết định bổ nhiệm, Bản án, Quyết định xử phạt) mang tính cá biệt, áp dụng 1 lần cho cá nhân/tổ chức cụ thể.",
+              exam_trap: "Quyết định bổ nhiệm/xếp lương của Hiệu trưởng cho 1 giảng viên là Văn bản áp dụng pháp luật, KHÔNG phải văn bản quy phạm pháp luật."
+            }
+          ],
+          flashcards: [
+            {
+              id: "fc_2_1",
+              front: "Cấu thành của một Quan hệ pháp luật bao gồm những yếu tố nào?",
+              back: "3 yếu tố: Chủ thể, Khách thể và Nội dung (quyền và nghĩa vụ pháp lý của chủ thể).",
+              source_ref: "Chương 4, Mục 4.2.1"
+            },
+            {
+              id: "fc_2_2",
+              front: "Mặt khách quan của vi phạm pháp luật bao gồm những yếu tố cốt lõi nào?",
+              back: "Hành vi trái pháp luật, hậu quả gây ra cho xã hội, mối quan hệ nhân quả giữa hành vi trái pháp luật và hậu quả (cùng thời gian, địa điểm, phương tiện vi phạm).",
+              source_ref: "Chương 5, Mục 5.1.2"
+            },
+            {
+              id: "fc_2_3",
+              front: "Nêu 4 hình thức thực hiện pháp luật.",
+              back: "1. Tuân thủ pháp luật (không làm điều cấm)\n2. Thi hành pháp luật (làm điều bắt buộc)\n3. Sử dụng pháp luật (làm điều được phép)\n4. Áp dụng pháp luật (cơ quan nhà nước có thẩm quyền giải quyết vụ việc cụ thể)",
+              source_ref: "Chương 2, Mục 2.1.5"
+            },
+            {
+              id: "fc_2_4",
+              front: "Một quy phạm pháp luật có bắt buộc phải trình bày đủ 3 bộ phận trong cùng một điều luật không?",
+              back: "Không. Một QPPL có thể được trình bày trong nhiều điều luật khác nhau, trật tự các bộ phận có thể thay đổi và không nhất thiết phải thể hiện đủ cả 3 bộ phận.",
+              source_ref: "Chương 3, Giáo trình PLĐC"
+            },
+            {
+              id: "fc_2_5",
+              front: "Quyết định bổ nhiệm và xếp lương đối với một cá nhân cụ thể thuộc loại văn bản nào?",
+              back: "Văn bản áp dụng pháp luật (vì mang tính cá biệt, chỉ áp dụng một lần đối với cá nhân cụ thể).",
+              source_ref: "Chương 2, Mục 2.2.2"
+            }
+          ],
+          mcqs: [
+            {
+              id: "mcq_2_1",
+              question: "Cấu thành của quan hệ pháp luật bao gồm:",
+              options: [
+                "Chủ thể, khách thể và nội dung",
+                "Chủ thể, khách thể, mặt khách quan và mặt chủ quan",
+                "Chủ thể, khách thể, mặt khách quan, mặt chủ quan, quyền của chủ thể",
+                "Chủ thể, khách thể, nghĩa vụ của chủ thể"
+              ],
+              correct_index: 0,
+              explanation: "Mọi quan hệ pháp luật đều được cấu thành từ 3 bộ phận: Chủ thể (các bên tham gia), Khách thể (lợi ích các bên hướng tới) và Nội dung (quyền và nghĩa vụ pháp lý của chủ thể).",
+              source_quote: "Chương 4, mục 4.2.1. Chủ thể của quan hệ pháp luật.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_2_2",
+              question: "Mặt khách quan của vi phạm pháp luật bao gồm các yếu tố:",
+              options: [
+                "Hành vi trái pháp luật, hậu quả gây ra cho xã hội, mối quan hệ nhân quả giữa hành vi trái pháp luật và hậu quả gây ra cho xã hội…",
+                "Lỗi, động cơ, năng lực trách nhiệm pháp lý",
+                "Động cơ và mục đích vi phạm",
+                "Năng lực hành vi của chủ thể vi phạm"
+              ],
+              correct_index: 0,
+              explanation: "Mặt khách quan là những biểu hiện ra bên ngoài thế giới khách quan của vi phạm pháp luật, bao gồm hành vi trái pháp luật, hậu quả thiệt hại và mối quan hệ nhân quả giữa chúng.",
+              source_quote: "Chương 5, mục 5.1.2. Cấu thành vi phạm pháp luật.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_2_3",
+              question: "Khẳng định nào sau đây là ĐÚNG về quy phạm pháp luật?",
+              options: [
+                "Một quy phạm pháp luật có thể được trình bày trong nhiều điều luật khác nhau",
+                "Chế tài luôn là hình phạt tù đối với chủ thể vi phạm",
+                "Một quy phạm pháp luật bắt buộc phải có đủ 3 bộ phận cấu thành trong một điều luật",
+                "Trật tự các bộ phận trong quy phạm pháp luật luôn cố định là Giả định - Quy định - Chế tài"
+              ],
+              correct_index: 0,
+              explanation: "Một QPPL không nhất thiết nằm trọn trong 1 điều luật mà có thể trình bày ở nhiều điều luật khác nhau; trật tự các bộ phận cũng có thể đảo ngược.",
+              source_quote: "Chương 3. Quy phạm pháp luật - Giáo trình Pháp luật đại cương.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_2_4",
+              question: "Hiệu trưởng Trường Đại học X ra Quyết định bổ nhiệm và xếp lương cho giảng viên Nguyễn Văn H. Văn bản này thuộc loại nào?",
+              options: [
+                "Văn bản áp dụng pháp luật",
+                "Văn bản quy phạm pháp luật",
+                "Văn bản lập quy",
+                "Tập quán pháp"
+              ],
+              correct_index: 0,
+              explanation: "Văn bản này do người có thẩm quyền ban hành, mang tính cá biệt và chỉ áp dụng một lần đối với cá nhân ông Nguyễn Văn H nên là Văn bản áp dụng pháp luật.",
+              source_quote: "Chương 2, Mục 2.2.2. Hệ thống văn bản pháp luật ở Việt Nam.",
+              difficulty: "Vận dụng"
+            },
+            {
+              id: "mcq_2_5",
+              question: "Chủ thể của quan hệ pháp luật bao gồm:",
+              options: [
+                "Các cá nhân và tổ chức đáp ứng các điều kiện do pháp luật quy định, tham gia quan hệ pháp luật với những quyền và nghĩa vụ pháp lý nhất định",
+                "Mọi cá nhân sinh sống trên lãnh thổ quốc gia không cần điều kiện gì",
+                "Chỉ bao gồm các cơ quan nhà nước có thẩm quyền",
+                "Chỉ bao gồm cá nhân từ đủ 18 tuổi trở lên"
+              ],
+              correct_index: 0,
+              explanation: "Chủ thể quan hệ pháp luật là các cá nhân và tổ chức có năng lực chủ thể (năng lực pháp luật và năng lực hành vi) theo quy định của pháp luật.",
+              source_quote: "Chương 4, Mục 4.2.1. Chủ thể của quan hệ pháp luật.",
+              difficulty: "Cơ bản"
+            }
+          ]
+        },
+        {
+          id: "chap_3",
+          title: "Chương 3: Một số nội dung cơ bản của Luật Dân sự",
+          summary_30s: "- **Đối tượng điều chỉnh**: Quan hệ nhân thân và quan hệ tài sản trong giao lưu dân sự.\n- **Phương pháp điều chỉnh**: **Bình đẳng, thỏa thuận, tự định đoạt** và tự chịu trách nhiệm bằng tài sản.\n- **Giao dịch dân sự** (Điều 116 BLDS 2015): Là **hợp đồng** hoặc **hành vi pháp lý đơn phương** làm phát sinh, thay đổi hoặc chấm dứt quyền, nghĩa vụ dân sự.\n- **Quyền sở hữu** gồm 3 quyền năng: **Chiếm hữu, Sử dụng, Định đoạt**.\n- **Thừa kế theo pháp luật** (Điều 651 BLDS 2015): **Hàng thừa kế thứ nhất** gồm vợ, chồng, cha đẻ, mẹ đẻ, cha nuôi, mẹ nuôi, con đẻ, con nuôi của người chết (**không** gồm con dâu, con rể). **Hàng thừa kế thứ 2** chỉ được hưởng khi **không còn người thừa kế ở hàng thứ nhất**.",
+          summary_detailed: "- **3.1. Khái niệm, đối tượng & phương pháp điều chỉnh của Luật Dân sự**:\n  + **Đối tượng điều chỉnh**: Các quan hệ tài sản (mang tính hàng hóa - tiền tệ, đền bù ngang giá) và các quan hệ nhân thân (gắn hoặc không gắn với tài sản).\n  + **Phương pháp điều chỉnh**: Các chủ thể bình đẳng về địa vị pháp lý, tự do ý chí thỏa thuận, tự định đoạt và tự chịu trách nhiệm bằng tài sản của mình.\n- **3.2. Chủ thể của quan hệ pháp luật dân sự**:\n  + **Cá nhân**: Năng lực pháp luật dân sự có từ khi sinh ra và chấm dứt khi chết; Năng lực hành vi dân sự phát triển theo độ tuổi (dưới 6 tuổi, từ đủ 6 đến chưa đủ 15, từ đủ 15 đến chưa đủ 18, từ đủ 18 tuổi trở lên).\n  + **Pháp nhân**: Tổ chức có đủ 4 điều kiện (thành lập hợp pháp, có cơ cấu tổ chức chặt chẽ, có tài sản độc lập, nhân danh mình tham gia quan hệ pháp luật độc lập).\n- **3.3. Một số chế định cơ bản của Luật Dân sự**:\n  + **Giao dịch dân sự**: Gồm Hợp đồng dân sự (ý chí của 2 hay nhiều bên) và Hành vi pháp lý đơn phương (ý chí của 1 bên, ví dụ: lập di chúc, hứa thưởng).\n  + **Quyền sở hữu**: Gồm Quyền chiếm hữu (nắm giữ, chi phối tài sản), Quyền sử dụng (khai thác công dụng, hưởng hoa lợi/lợi tức), và Quyền định đoạt (chuyển giao quyền sở hữu hoặc từ bỏ, tiêu dùng tài sản).\n  + **Quyền thừa kế (BLDS 2015)**:\n    * *Hàng thừa kế thứ nhất*: Vợ, chồng, cha đẻ, mẹ đẻ, cha nuôi, mẹ nuôi, con đẻ (trong hoặc ngoài giá thú), con nuôi của người chết.\n    * *Hàng thừa kế thứ hai*: Ông nội, bà nội, ông ngoại, bà ngoại, anh ruột, chị ruột, em ruột của người chết; cháu ruột của người chết mà người chết là ông nội, bà nội, ông ngoại, bà ngoại.\n    * *Nguyên tắc*: Những người thừa kế cùng hàng hưởng phần di sản bằng nhau. Những người ở hàng thừa kế sau chỉ được hưởng thừa kế nếu **không còn ai ở hàng thừa kế trước** do đã chết, không có quyền hưởng di sản, bị truất quyền hưởng di sản hoặc từ chối nhận di sản.",
+          source_citations: [
+            {
+              source_name: "Điều 116 & Điều 651 Bộ luật Dân sự 2015; Giáo trình PLĐC - Chương 6",
+              exact_quote: "Giao dịch dân sự là hợp đồng hoặc hành vi pháp lý đơn phương làm phát sinh, thay đổi hoặc chấm dứt quyền, nghĩa vụ dân sự. Hàng thừa kế thứ nhất gồm: vợ, chồng, cha đẻ, mẹ đẻ, cha nuôi, mẹ nuôi, con đẻ, con nuôi của người chết."
+            },
+            {
+              source_name: "Khoản 2 Điều 651 Bộ luật Dân sự 2015",
+              exact_quote: "Những người ở hàng thừa kế sau chỉ được hưởng thừa kế, nếu không còn ai ở hàng thừa kế trước do đã chết, không có quyền hưởng di sản, bị truất quyền hưởng di sản hoặc từ chối nhận di sản."
+            }
+          ],
+          comparisons_and_pitfalls: [
+            {
+              topic: "Hàng thừa kế thứ nhất vs. Con dâu / Con rể",
+              distinction: "Hàng thừa kế thứ nhất chỉ bao gồm vợ/chồng, cha mẹ đẻ/nuôi, con đẻ/nuôi của người chết. Con dâu và con rể KHÔNG thuộc diện thừa kế theo pháp luật.",
+              exam_trap: "Đề thi thường hỏi: 'Hàng thừa kế thứ nhất KHÔNG gồm người nào?' -> Chọn ngay 'Con dâu' (hoặc con rể). Con ngoài giá thú vẫn được hưởng bình đẳng như con trong giá thú!"
+            },
+            {
+              topic: "Điều kiện hưởng thừa kế của Hàng thừa kế thứ 2",
+              distinction: "Chỉ khi KHÔNG CÒN ai ở hàng thừa kế thứ nhất (do đã chết, từ chối nhận, bị truất quyền hoặc không có quyền hưởng) thì mới xét đến hàng thứ 2.",
+              exam_trap: "Nếu hàng thứ nhất chỉ còn 1 người duy nhất thì người đó hưởng toàn bộ di sản, hàng thứ 2 vẫn KHÔNG được chia."
+            }
+          ],
+          flashcards: [
+            {
+              id: "fc_3_1",
+              front: "Theo Điều 116 Bộ luật Dân sự 2015, Giao dịch dân sự là gì?",
+              back: "Là hợp đồng hoặc hành vi pháp lý đơn phương làm phát sinh, thay đổi hoặc chấm dứt quyền, nghĩa vụ dân sự.",
+              source_ref: "Điều 116 BLDS 2015 & Chương 6, Mục 6.3.1"
+            },
+            {
+              id: "fc_3_2",
+              front: "Phương pháp điều chỉnh đặc trưng của Luật Dân sự là gì?",
+              back: "Bình đẳng, thỏa thuận, tự định đoạt và tự chịu trách nhiệm bằng tài sản.",
+              source_ref: "Chương 6, Mục 6.1.2"
+            },
+            {
+              id: "fc_3_3",
+              front: "Quyền sở hữu bao gồm 3 quyền năng nào?",
+              back: "1. Quyền chiếm hữu\n2. Quyền sử dụng\n3. Quyền định đoạt",
+              source_ref: "Điều 158 BLDS 2015"
+            },
+            {
+              id: "fc_3_4",
+              front: "Hàng thừa kế thứ nhất theo Điều 651 BLDS 2015 gồm những ai?",
+              back: "Vợ, chồng, cha đẻ, mẹ đẻ, cha nuôi, mẹ nuôi, con đẻ, con nuôi của người chết (không gồm con dâu, con rể).",
+              source_ref: "Điều 651 BLDS 2015 & Chương 6, Mục 6.5.3"
+            },
+            {
+              id: "fc_3_5",
+              front: "Những người thuộc hàng thừa kế thứ 2 được hưởng thừa kế theo pháp luật khi nào?",
+              back: "Khi không còn người thừa kế ở hàng thứ nhất (do đã chết, không có quyền hưởng, bị truất quyền hoặc từ chối nhận di sản).",
+              source_ref: "Khoản 2 Điều 651 BLDS 2015"
+            }
+          ],
+          mcqs: [
+            {
+              id: "mcq_3_1",
+              question: "Theo Điều 116 Bộ luật Dân sự 2015, giao dịch dân sự là gì?",
+              options: [
+                "Hành vi pháp lý đơn phương hoặc hợp đồng dân sự làm phát sinh, thay đổi hoặc chấm dứt quyền và nghĩa vụ của các bên chủ thể",
+                "Chỉ là các hợp đồng mua bán tài sản có giá trị lớn bằng văn bản",
+                "Quyết định hành chính của cơ quan nhà nước giao đất cho công dân",
+                "Mọi hành vi xử sự của cá nhân trong đời sống hàng ngày"
+              ],
+              correct_index: 0,
+              explanation: "Theo Điều 116 BLDS 2015, giao dịch dân sự bao gồm hai hình thức là hợp đồng hoặc hành vi pháp lý đơn phương làm phát sinh, thay đổi hoặc chấm dứt quyền, nghĩa vụ dân sự.",
+              source_quote: "Giáo trình Pháp luật đại cương, Chương 6, mục 6.3.1; Điều 116 Bộ luật Dân sự 2015.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_3_2",
+              question: "Những người thuộc hàng thừa kế thứ 2 chỉ được hưởng thừa kế theo pháp luật trong trường hợp nào?",
+              options: [
+                "Không còn người thừa kế ở hàng thứ nhất",
+                "Người chết không còn cha mẹ nhưng vẫn còn vợ và con",
+                "Người ở hàng thừa kế thứ nhất chỉ còn một chủ thể duy nhất",
+                "Người chết không có vợ con nhưng vẫn còn bố mẹ đẻ"
+              ],
+              correct_index: 0,
+              explanation: "Theo khoản 2 Điều 651 BLDS 2015, hàng thừa kế sau chỉ được hưởng di sản nếu không còn ai ở hàng thừa kế trước do đã chết, không có quyền hưởng di sản, bị truất quyền hoặc từ chối nhận di sản.",
+              source_quote: "Điều 651 Bộ luật Dân sự 2015 & Giáo trình PLĐC, Chương 6.",
+              difficulty: "Trung bình"
+            },
+            {
+              id: "mcq_3_3",
+              question: "Hàng thừa kế thứ nhất của người chết KHÔNG gồm người nào sau đây?",
+              options: [
+                "Con dâu",
+                "Vợ chồng",
+                "Bố mẹ nuôi",
+                "Con ngoài giá thú"
+              ],
+              correct_index: 0,
+              explanation: "Hàng thừa kế thứ nhất gồm vợ, chồng, cha đẻ, mẹ đẻ, cha nuôi, mẹ nuôi, con đẻ (kể cả con ngoài giá thú), con nuôi của người chết. Con dâu không thuộc hàng thừa kế này.",
+              source_quote: "Giáo trình Pháp luật đại cương, Chương 6, Mục 6.5.3; Điều 651 BLDS 2015.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_3_4",
+              question: "Phương pháp điều chỉnh của Luật Dân sự có đặc trưng là gì?",
+              options: [
+                "Bình đẳng, thỏa thuận, tự định đoạt",
+                "Mệnh lệnh, phục tùng",
+                "Quyền uy tuyệt đối một chiều",
+                "Cưỡng chế hành chính bắt buộc"
+              ],
+              correct_index: 0,
+              explanation: "Các chủ thể trong quan hệ pháp luật dân sự bình đẳng với nhau về địa vị pháp lý, tự do thỏa thuận và tự định đoạt quyền, nghĩa vụ.",
+              source_quote: "Giáo trình Pháp luật đại cương, Chương 6, Mục 6.1.2.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_3_5",
+              question: "Nội dung của quyền sở hữu bao gồm ba quyền năng nào sau đây?",
+              options: [
+                "Quyền chiếm hữu, quyền sử dụng và quyền định đoạt",
+                "Quyền quản lý, quyền khai thác và quyền thế chấp",
+                "Quyền chiếm dụng, quyền hưởng lợi và quyền chuyển nhượng",
+                "Quyền sở hữu, quyền thừa kế và quyền tặng cho"
+              ],
+              correct_index: 0,
+              explanation: "Theo Điều 158 Bộ luật Dân sự 2015, quyền sở hữu bao gồm quyền chiếm hữu, quyền sử dụng và quyền định đoạt tài sản của chủ sở hữu theo quy định của luật.",
+              source_quote: "Điều 158 Bộ luật Dân sự 2015 & Giáo trình PLĐC, Chương 6, Mục 6.4.",
+              difficulty: "Cơ bản"
+            }
+          ]
+        },
+        {
+          id: "chap_4",
+          title: "Chương 4: Một số nội dung cơ bản của Luật Hành chính",
+          summary_30s: "- **Đối tượng điều chỉnh**: Các quan hệ xã hội phát sinh trong hoạt động **quản lý hành chính nhà nước**.\n- **Phương pháp điều chỉnh**: Phương pháp **mệnh lệnh đơn phương** (quyền uy - phục tùng).\n- **Khách thể chung của QHPL hành chính**: **Trật tự quản lý hành chính nhà nước**.\n- **Phân loại biện pháp hành chính (Luật XLVPHC 2012)**:\n  + **Hình thức xử phạt VPHC (Điều 21)**: Cảnh cáo; Phạt tiền; Tước quyền sử dụng giấy phép/chứng chỉ hành nghề có thời hạn hoặc đình chỉ hoạt động có thời hạn; Tịch thu tang vật/phương tiện VPHC; Trục xuất.\n  + **Biện pháp xử lý hành chính**: Giáo dục tại xã/phường/thị trấn; Đưa vào trường giáo dưỡng; Đưa vào cơ sở giáo dục bắt buộc; Đưa vào cơ sở cai nghiện bắt buộc.\n  + **Biện pháp ngăn chặn (Điều 119)**: Tạm giữ người, áp giải người vi phạm, tạm giữ tang vật/phương tiện...",
+          summary_detailed: "- **4.1. Khái niệm, đối tượng & phương pháp điều chỉnh**:\n  + **Đối tượng điều chỉnh**: Các quan hệ quản lý phát sinh trong quá trình các cơ quan hành chính nhà nước thực hiện hoạt động chấp hành - điều hành trên các lĩnh vực của đời sống xã hội.\n  + **Phương pháp điều chỉnh**: Mệnh lệnh đơn phương xuất phát từ quyền lực nhà nước (bất bình đẳng về ý chí giữa chủ thể quản lý và đối tượng quản lý).\n- **4.2. Quan hệ pháp luật hành chính**:\n  + **Đặc điểm**: Có thể phát sinh theo yêu cầu hợp pháp của bất kỳ bên nào nhưng ít nhất một bên phải là chủ thể sử dụng quyền lực nhà nước; tranh chấp chủ yếu giải quyết theo thủ tục hành chính.\n  + **Khách thể chung**: Trật tự quản lý hành chính nhà nước.\n- **4.3. Vi phạm hành chính & Các biện pháp xử lý**:\n  + **Thẩm quyền xử phạt VPHC**: UBND các cấp, Công an nhân dân, Bộ đội biên phòng, Cảnh sát biển, Hải quan, Thuế, Quản lý thị trường, Thanh tra chuyên ngành, Tòa án nhân dân... (**Hội đồng nhân dân KHÔNG có thẩm quyền xử phạt VPHC**).\n  + **5 Hình thức xử phạt VPHC (Điều 21 Luật XLVPHC 2012)**: Cảnh cáo, Phạt tiền (2 hình thức phạt chính); Tước quyền sử dụng giấy phép/chứng chỉ hành nghề có thời hạn hoặc đình chỉ hoạt động có thời hạn, Tịch thu tang vật/phương tiện VPHC, Trục xuất (có thể là phạt chính hoặc phạt bổ sung).\n  + **4 Biện pháp xử lý hành chính**: Giáo dục tại xã, phường, thị trấn; Đưa vào trường giáo dưỡng; Đưa vào cơ sở giáo dục bắt buộc; Đưa vào cơ sở cai nghiện bắt buộc.\n  + **Biện pháp khắc phục hậu quả**: Buộc khôi phục lại tình trạng ban đầu; buộc tháo dỡ công trình trái phép; buộc tiêu hủy hàng hóa, vật phẩm gây hại...",
+          source_citations: [
+            {
+              source_name: "Điều 21 & Điều 119 Luật Xử lý vi phạm hành chính 2012; Giáo trình PLĐC - Chương 8",
+              exact_quote: "Các hình thức xử phạt vi phạm hành chính bao gồm: Cảnh cáo; Phạt tiền; Tước quyền sử dụng giấy phép, chứng chỉ hành nghề có thời hạn hoặc đình chỉ hoạt động có thời hạn; Tịch thu tang vật vi phạm hành chính, phương tiện được sử dụng để vi phạm hành chính; Trục xuất."
+            },
+            {
+              source_name: "Giáo trình PLĐC - Chương 8, Mục 8.2.2 & 8.3.2",
+              exact_quote: "Khách thể chung của các quan hệ pháp luật hành chính là trật tự quản lý hành chính nhà nước. Hội đồng nhân dân là cơ quan quyền lực nhà nước ở địa phương, không có thẩm quyền xử phạt vi phạm hành chính."
+            }
+          ],
+          comparisons_and_pitfalls: [
+            {
+              topic: "Hình thức xử phạt VPHC vs. Biện pháp xử lý hành chính vs. Biện pháp ngăn chặn",
+              distinction: "Cảnh cáo, Phạt tiền, Tước giấy phép, Tịch thu tang vật, Trục xuất là 'Hình thức xử phạt VPHC'. Đưa vào trường giáo dưỡng, cơ sở giáo dục, cơ sở cai nghiện là 'Biện pháp xử lý hành chính'. Tạm giữ người là 'Biện pháp ngăn chặn'.",
+              exam_trap: "Đề bài rất hay trộn lẫn: hỏi đâu là 'Hình thức xử phạt VPHC' và đưa 'Tiêu hủy vật phẩm gây hại' (khắc phục hậu quả) hoặc 'Giáo dục tại xã, phường' (biện pháp xử lý hành chính) vào để bẫy!"
+            },
+            {
+              topic: "Cơ quan KHÔNG có thẩm quyền xử phạt vi phạm hành chính",
+              distinction: "UBND các cấp, Thanh tra chuyên ngành, Tòa án nhân dân đều có thẩm quyền xử phạt VPHC theo luật định. Riêng Hội đồng nhân dân KHÔNG có thẩm quyền này.",
+              exam_trap: "Đừng nhầm Tòa án nhân dân không được xử phạt VPHC (Tòa án có quyền xử phạt hành vi cản trở hoạt động tố tụng) — đáp án KHÔNG có thẩm quyền là Hội đồng nhân dân!"
+            }
+          ],
+          flashcards: [
+            {
+              id: "fc_4_1",
+              front: "Khách thể chung của các quan hệ pháp luật hành chính là gì?",
+              back: "Trật tự quản lý hành chính nhà nước.",
+              source_ref: "Chương 8, Mục 8.2.2"
+            },
+            {
+              id: "fc_4_2",
+              front: "Cơ quan nào sau đây KHÔNG có thẩm quyền xử phạt vi phạm hành chính: UBND các cấp, Thanh tra chuyên ngành, Tòa án nhân dân, Hội đồng nhân dân?",
+              back: "Hội đồng nhân dân (vì HĐND là cơ quan quyền lực nhà nước ở địa phương, không trực tiếp thực hiện hoạt động hành chính - xử phạt).",
+              source_ref: "Chương 8, Mục 8.3.2"
+            },
+            {
+              id: "fc_4_3",
+              front: "Liệt kê 5 hình thức xử phạt vi phạm hành chính theo Điều 21 Luật Xử lý vi phạm hành chính 2012.",
+              back: "1. Cảnh cáo\n2. Phạt tiền\n3. Tước quyền sử dụng giấy phép, chứng chỉ hành nghề có thời hạn hoặc đình chỉ hoạt động có thời hạn\n4. Tịch thu tang vật, phương tiện VPHC\n5. Trục xuất",
+              source_ref: "Điều 21 Luật XLVPHC 2012"
+            },
+            {
+              id: "fc_4_4",
+              front: "'Tạm giữ người' thuộc nhóm biện pháp nào trong pháp luật hành chính?",
+              back: "Biện pháp ngăn chặn và bảo đảm việc xử phạt vi phạm hành chính (Điều 119 Luật XLVPHC 2012).",
+              source_ref: "Điều 119 Luật XLVPHC 2012"
+            },
+            {
+              id: "fc_4_5",
+              front: "Nêu 4 biện pháp xử lý hành chính áp dụng đối với cá nhân vi phạm pháp luật về an ninh, trật tự nhưng chưa đến mức truy cứu trách nhiệm hình sự.",
+              back: "1. Giáo dục tại xã, phường, thị trấn\n2. Đưa vào trường giáo dưỡng\n3. Đưa vào cơ sở giáo dục bắt buộc\n4. Đưa vào cơ sở cai nghiện bắt buộc (cơ sở chữa bệnh)",
+              source_ref: "Chương 8, Mục 8.3.2"
+            }
+          ],
+          mcqs: [
+            {
+              id: "mcq_4_1",
+              question: "Cơ quan nào sau đây KHÔNG có thẩm quyền xử phạt vi phạm hành chính?",
+              options: [
+                "Hội đồng nhân dân",
+                "Ủy ban nhân dân các cấp",
+                "Cơ quan thanh tra chuyên ngành",
+                "Tòa án nhân dân"
+              ],
+              correct_index: 0,
+              explanation: "Hội đồng nhân dân là cơ quan quyền lực nhà nước ở địa phương, thực hiện chức năng quyết định và giám sát, không có thẩm quyền xử phạt vi phạm hành chính.",
+              source_quote: "Giáo trình Pháp luật đại cương, Chương 8, mục 8.3.2 Trách nhiệm hành chính.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_4_2",
+              question: "Khẳng định nào sau đây là ĐÚNG về khách thể của quan hệ pháp luật hành chính?",
+              options: [
+                "Khách thể chung của các quan hệ pháp luật hành chính là trật tự quản lý hành chính nhà nước",
+                "Khách thể chung của các quan hệ pháp luật hành chính là lợi ích vật chất của các bên",
+                "Khách thể chung của các quan hệ pháp luật hành chính là quan hệ nhân thân",
+                "Quan hệ pháp luật hành chính không có khách thể"
+              ],
+              correct_index: 0,
+              explanation: "Mọi quan hệ pháp luật hành chính đều hướng tới việc thiết lập, duy trì và bảo vệ trật tự quản lý hành chính nhà nước trên các lĩnh vực.",
+              source_quote: "Giáo trình Pháp luật đại cương, Chương 8, mục 8.2.2.2 Khách thể của quan hệ pháp luật hành chính.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_4_3",
+              question: "Biện pháp nào sau đây là hình thức xử phạt vi phạm hành chính theo Điều 21 Luật Xử lý vi phạm hành chính 2012?",
+              options: [
+                "Cảnh cáo",
+                "Tiêu hủy vật phẩm gây hại",
+                "Giáo dục tại xã, phường, thị trấn",
+                "Tạm giữ người theo thủ tục hành chính"
+              ],
+              correct_index: 0,
+              explanation: "Cảnh cáo là hình thức xử phạt chính. 'Tiêu hủy vật phẩm gây hại' là biện pháp khắc phục hậu quả; 'Giáo dục tại xã, phường' là biện pháp xử lý hành chính; 'Tạm giữ người' là biện pháp ngăn chặn.",
+              source_quote: "Điều 21 Luật Xử lý vi phạm hành chính 2012.",
+              difficulty: "Trung bình"
+            },
+            {
+              id: "mcq_4_4",
+              question: "Biện pháp nào sau đây là biện pháp ngăn chặn và bảo đảm việc xử phạt vi phạm hành chính?",
+              options: [
+                "Tạm giữ người",
+                "Phạt tiền",
+                "Khôi phục lại tình trạng ban đầu",
+                "Cải tạo không giam giữ"
+              ],
+              correct_index: 0,
+              explanation: "Theo Điều 119 Luật Xử lý vi phạm hành chính 2012, tạm giữ người là một trong các biện pháp ngăn chặn và bảo đảm xử phạt vi phạm hành chính.",
+              source_quote: "Điều 119 Luật Xử lý vi phạm hành chính 2012.",
+              difficulty: "Trung bình"
+            },
+            {
+              id: "mcq_4_5",
+              question: "Biện pháp nào sau đây KHÔNG phải là hình thức xử phạt vi phạm hành chính?",
+              options: [
+                "Cải tạo không giam giữ",
+                "Phạt tiền",
+                "Tước quyền sử dụng giấy phép có thời hạn",
+                "Trục xuất"
+              ],
+              correct_index: 0,
+              explanation: "Cải tạo không giam giữ là hình phạt chính trong Luật Hình sự (BLHS 2015), không phải hình thức xử phạt vi phạm hành chính.",
+              source_quote: "Giáo trình Pháp luật đại cương, Chương 8, mục 8.3.2 & Điều 32 BLHS 2015.",
+              difficulty: "Cơ bản"
+            }
+          ]
+        },
+        {
+          id: "chap_5",
+          title: "Chương 5: Một số nội dung cơ bản của Luật Hình sự",
+          summary_30s: "- **Đối tượng & Phương pháp điều chỉnh**: Điều chỉnh quan hệ xã hội phát sinh giữa Nhà nước và người/pháp nhân thương mại phạm tội bằng phương pháp **quyền uy**.\n- **Phân loại tội phạm (Điều 9 BLHS 2015)** theo mức cao nhất của khung hình phạt:\n  + **Ít nghiêm trọng**: Phạt tiền, cải tạo không giam giữ hoặc phạt tù **đến 03 năm**.\n  + **Nghiêm trọng**: Phạt tù **trên 03 năm đến 07 năm**.\n  + **Rất nghiêm trọng**: Phạt tù **trên 07 năm đến 15 năm**.\n  + **Đặc biệt nghiêm trọng**: Phạt tù **trên 15 năm đến 20 năm**, tù chung thân hoặc tử hình.\n- **Nguyên tắc áp dụng hình phạt**: Đối với mỗi tội phạm, người phạm tội chỉ bị áp dụng **01 hình phạt chính** và có thể bị áp dụng **một hoặc một số hình phạt bổ sung**.",
+          summary_detailed: "- **5.1. Khái niệm, đối tượng & phương pháp điều chỉnh**:\n  + **Luật Hình sự** là ngành luật quy định về tội phạm và hình phạt. Phương pháp điều chỉnh là phương pháp quyền uy (Nhà nước nhân danh quyền lực công để truy cứu trách nhiệm hình sự và áp dụng hình phạt).\n- **5.2. Một số chế định cơ bản của Luật Hình sự (BLHS 2015, sửa đổi 2017)**:\n  + **Khái niệm Tội phạm (Điều 8)**: Là hành vi nguy hiểm cho xã hội được quy định trong Bộ luật Hình sự, do người có năng lực trách nhiệm hình sự hoặc pháp nhân thương mại thực hiện một cách cố ý hoặc vô ý.\n  + **4 Phân loại tội phạm (Điều 9)**:\n    * *Tội phạm ít nghiêm trọng*: Khung hình phạt cao nhất đến 03 năm tù.\n    * *Tội phạm nghiêm trọng*: Khung hình phạt cao nhất từ trên 03 năm đến 07 năm tù.\n    * *Tội phạm rất nghiêm trọng*: Khung hình phạt cao nhất từ trên 07 năm đến 15 năm tù.\n    * *Tội phạm đặc biệt nghiêm trọng*: Khung hình phạt cao nhất từ trên 15 năm đến 20 năm tù, tù chung thân hoặc tử hình.\n  + **Hệ thống hình phạt đối với cá nhân (Điều 32)**:\n    * *7 Hình phạt chính*: Cảnh cáo; Phạt tiền; **Cải tạo không giam giữ**; Trục xuất; Tù có thời hạn; Tù chung thân; Tử hình.\n    * *7 Hình phạt bổ sung*: Cấm đảm nhiệm chức vụ, cấm hành nghề hoặc làm công việc nhất định; Cấm cư trú; Quản chế; Tước một số quyền công dân; Tịch thu tài sản; Phạt tiền (khi không áp dụng là phạt chính); Trục xuất (khi không áp dụng là phạt chính).\n  + **Hệ thống hình phạt đối với pháp nhân thương mại (Điều 33)**:\n    * *3 Hình phạt chính*: Phạt tiền; Đình chỉ hoạt động có thời hạn; **Đình chỉ hoạt động vĩnh viễn**.\n    * *3 Hình phạt bổ sung*: Cấm kinh doanh, cấm hoạt động trong một số lĩnh vực nhất định; Cấm huy động vốn; Phạt tiền (khi không áp dụng là phạt chính).\n  + **Các biện pháp tư pháp đối với người phạm tội (Điều 46)**: Tịch thu vật, tiền trực tiếp liên quan đến tội phạm; Trả lại tài sản, sửa chữa hoặc bồi thường thiệt hại, buộc công khai xin lỗi; Bắt buộc chữa bệnh.",
+          source_citations: [
+            {
+              source_name: "Điều 9, Điều 32, Điều 33 & Điều 46 Bộ luật Hình sự 2015 (sửa đổi, bổ sung 2017)",
+              exact_quote: "Đối với mỗi tội phạm, người phạm tội chỉ bị áp dụng một hình phạt chính và có thể bị áp dụng một hoặc một số hình phạt bổ sung. Tội phạm nghiêm trọng là tội phạm có tính chất và mức độ nguy hiểm cho xã hội lớn mà mức cao nhất của khung hình phạt do Bộ luật này quy định đối với tội ấy là từ trên 03 năm đến 07 năm tù."
+            },
+            {
+              source_name: "Giáo trình Pháp luật đại cương - Chương 7, Mục 7.3.2",
+              exact_quote: "Các biện pháp tư pháp đối với người phạm tội gồm: Tịch thu vật, tiền trực tiếp liên quan đến tội phạm; Trả lại tài sản, sửa chữa hoặc bồi thường thiệt hại; buộc công khai xin lỗi; Bắt buộc chữa bệnh."
+            }
+          ],
+          comparisons_and_pitfalls: [
+            {
+              topic: "Các mốc năm tù phân loại 4 loại tội phạm (Điều 9 BLHS 2015)",
+              distinction: "Ghi nhớ trục số: [0 - 3 năm: Ít nghiêm trọng] -> (3 - 7 năm: Nghiêm trọng] -> (7 - 15 năm: Rất nghiêm trọng] -> (15 - 20 năm / Chung thân / Tử hình: Đặc biệt nghiêm trọng].",
+              exam_trap: "Đề rất hay hỏi mốc của 'Tội phạm nghiêm trọng' -> Đáp án chuẩn là 'từ trên 03 năm đến 07 năm tù' (không phải 3-5 năm)."
+            },
+            {
+              topic: "Biện pháp tư pháp (Hình sự) vs. Biện pháp khắc phục hậu quả (Hành chính)",
+              distinction: "Trong Luật Hình sự (Điều 46 BLHS), biện pháp tư pháp gồm: Tịch thu vật/tiền liên quan tội phạm; Trả lại tài sản/bồi thường/xin lỗi công khai; Bắt buộc chữa bệnh. Còn 'Khôi phục lại tình trạng ban đầu' là biện pháp khắc phục hậu quả trong Luật Hành chính!",
+              exam_trap: "Câu hỏi: 'Biện pháp nào KHÔNG phải là biện pháp tư pháp đối với người phạm tội?' -> Chọn ngay 'Khôi phục lại tình trạng ban đầu'."
+            }
+          ],
+          flashcards: [
+            {
+              id: "fc_5_1",
+              front: "Đối với mỗi tội phạm, người phạm tội có thể bị áp dụng bao nhiêu hình phạt chính và hình phạt bổ sung?",
+              back: "Chỉ bị áp dụng MỘT hình phạt chính và có thể bị áp dụng MỘT hoặc MỘT SỐ hình phạt bổ sung.",
+              source_ref: "Điều 32 BLHS 2015 & Chương 7, Mục 7.3.1"
+            },
+            {
+              id: "fc_5_2",
+              front: "Tội phạm nghiêm trọng theo Điều 9 BLHS 2015 có mức cao nhất của khung hình phạt là bao nhiêu năm tù?",
+              back: "Từ trên 03 năm đến 07 năm tù.",
+              source_ref: "Điều 9 BLHS 2015 & Chương 7, Mục 7.2.2"
+            },
+            {
+              id: "fc_5_3",
+              front: "'Cải tạo không giam giữ' là hình phạt chính hay hình phạt bổ sung trong Luật Hình sự?",
+              back: "Hình phạt chính (áp dụng đối với cá nhân phạm tội theo Điều 32 BLHS 2015).",
+              source_ref: "Điều 32 BLHS 2015"
+            },
+            {
+              id: "fc_5_4",
+              front: "Nêu 3 hình phạt chính áp dụng đối với Pháp nhân thương mại phạm tội (Điều 33 BLHS 2015).",
+              back: "1. Phạt tiền\n2. Đình chỉ hoạt động có thời hạn\n3. Đình chỉ hoạt động vĩnh viễn",
+              source_ref: "Điều 33 BLHS 2015"
+            },
+            {
+              id: "fc_5_5",
+              front: "Liệt kê 3 biện pháp tư pháp áp dụng đối với người phạm tội theo Điều 46 BLHS 2015.",
+              back: "1. Tịch thu vật, tiền trực tiếp liên quan đến tội phạm\n2. Trả lại tài sản, sửa chữa hoặc bồi thường thiệt hại; buộc công khai xin lỗi\n3. Bắt buộc chữa bệnh",
+              source_ref: "Điều 46 BLHS 2015"
+            }
+          ],
+          mcqs: [
+            {
+              id: "mcq_5_1",
+              question: "Đối với mỗi tội phạm, người phạm tội có thể bị áp dụng những hình phạt nào?",
+              options: [
+                "Một hình phạt chính và có thể bị áp dụng một hoặc một số hình phạt bổ sung",
+                "Nhiều hình phạt chính và một hình phạt bổ sung",
+                "Một hình phạt chính và bắt buộc một hình phạt bổ sung",
+                "Nhiều hình phạt chính và nhiều hình phạt bổ sung"
+              ],
+              correct_index: 0,
+              explanation: "Theo Điều 32 BLHS 2015, đối với mỗi tội phạm, người phạm tội chỉ bị áp dụng một hình phạt chính và có thể bị áp dụng một hoặc một số hình phạt bổ sung.",
+              source_quote: "Giáo trình Pháp luật đại cương, Chương 7, mục 7.3.1; Điều 32 BLHS 2015 sửa đổi bổ sung 2017.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_5_2",
+              question: "Tội phạm nghiêm trọng là tội phạm có mức cao nhất của khung hình phạt là bao nhiêu năm?",
+              options: [
+                "Mức cao nhất của khung hình phạt là từ trên 03 năm đến 07 năm tù",
+                "Mức cao nhất của khung hình phạt là từ trên 07 năm đến 15 năm tù",
+                "Mức cao nhất của khung hình phạt là từ trên 05 năm đến 09 năm tù",
+                "Mức cao nhất của khung hình phạt là từ trên 03 năm đến 05 năm tù"
+              ],
+              correct_index: 0,
+              explanation: "Theo điểm b khoản 1 Điều 9 BLHS 2015, tội phạm nghiêm trọng có mức cao nhất của khung hình phạt từ trên 03 năm đến 07 năm tù.",
+              source_quote: "Giáo trình Pháp luật đại cương, Chương 7, mục 7.2.2; Điều 9 BLHS 2015 sửa đổi bổ sung 2017.",
+              difficulty: "Trung bình"
+            },
+            {
+              id: "mcq_5_3",
+              question: "Cải tạo không giam giữ là hình thức nào dưới đây?",
+              options: [
+                "Hình phạt chính",
+                "Hình phạt bổ sung",
+                "Biện pháp xử phạt hành chính",
+                "Biện pháp tư pháp khác"
+              ],
+              correct_index: 0,
+              explanation: "Theo Điều 32 BLHS 2015, cải tạo không giam giữ là một trong 7 hình phạt chính áp dụng đối với cá nhân phạm tội.",
+              source_quote: "Giáo trình Pháp luật đại cương, Chương 7, mục 7.3.2; Điều 32 BLHS 2015.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_5_4",
+              question: "Biện pháp nào sau đây KHÔNG phải là biện pháp tư pháp được áp dụng với người phạm tội?",
+              options: [
+                "Khôi phục lại tình trạng ban đầu",
+                "Bắt buộc chữa bệnh",
+                "Tịch thu vật, tiền trực tiếp liên quan đến tội phạm",
+                "Trả lại tài sản, sửa chữa hoặc bồi thường thiệt hại; buộc công khai xin lỗi"
+              ],
+              correct_index: 0,
+              explanation: "'Khôi phục lại tình trạng ban đầu' là biện pháp khắc phục hậu quả trong Luật Hành chính. Ba phương án còn lại đều là biện pháp tư pháp theo Điều 46 BLHS 2015.",
+              source_quote: "Giáo trình Pháp luật đại cương, Chương 7, mục 7.3.2; Điều 46 BLHS 2015.",
+              difficulty: "Trung bình"
+            },
+            {
+              id: "mcq_5_5",
+              question: "Hình phạt nào sau đây là hình phạt chính áp dụng đối với pháp nhân thương mại phạm tội theo Điều 33 BLHS 2015?",
+              options: [
+                "Đình chỉ hoạt động vĩnh viễn",
+                "Cấm huy động vốn",
+                "Cấm kinh doanh trong một số lĩnh vực nhất định",
+                "Cải tạo không giam giữ"
+              ],
+              correct_index: 0,
+              explanation: "Điều 33 BLHS 2015 quy định 3 hình phạt chính đối với pháp nhân thương mại gồm: Phạt tiền, Đình chỉ hoạt động có thời hạn và Đình chỉ hoạt động vĩnh viễn. Cấm huy động vốn và cấm kinh doanh là hình phạt bổ sung.",
+              source_quote: "Điều 33 Bộ luật Hình sự 2015 sửa đổi bổ sung 2017.",
+              difficulty: "Trung bình"
+            }
+          ]
+        },
+        {
+          id: "chap_6",
+          title: "Chương 6: Một số nội dung cơ bản của Luật Phòng, chống tham nhũng",
+          summary_30s: "- **Tham nhũng** là hành vi của **người có chức vụ, quyền hạn** đã lợi dụng chức vụ, quyền hạn đó **vì vụ lợi** (lợi ích vật chất hoặc phi vật chất không chính đáng).\n- **12 hành vi tham nhũng** trong khu vực nhà nước (Điều 2 Luật PCTN 2018) và **3 hành vi tham nhũng** trong khu vực ngoài nhà nước (Tham ô tài sản, Nhận hối lộ, Đưa hối lộ/Môi giới hối lộ để giải quyết công việc của doanh nghiệp vì vụ lợi).\n- **Nghĩa vụ kê khai tài sản, thu nhập**: Kê khai của **bản thân**, của **vợ hoặc chồng**, và của **con chưa thành niên**.\n- **Xử lý tài sản tham nhũng (Điều 93 Luật PCTN 2018)**: Tài sản tham nhũng phải được **thu hồi, trả lại cho chủ sở hữu, người quản lý hợp pháp hoặc tịch thu** theo quy định của pháp luật.",
+          summary_detailed: "- **6.1. Khái niệm, đặc điểm & các hành vi tham nhũng (Luật PCTN 2018)**:\n  + **3 đặc điểm nhận diện tham nhũng**: (1) Chủ thể là người có chức vụ, quyền hạn; (2) Lợi dụng chức vụ, quyền hạn được giao; (3) Động cơ vì vụ lợi.\n  + **Vụ lợi**: Là việc người có chức vụ, quyền hạn đã lợi dụng chức vụ, quyền hạn nhằm đạt được lợi ích vật chất hoặc lợi ích phi vật chất không chính đáng.\n  + **Nhũng nhiễu**: Là hành vi cửa quyền, hách dịch, đòi hỏi, gây khó khăn, phiền hà của người có chức vụ, quyền hạn trong khi thực hiện nhiệm vụ, công vụ.\n  + **12 hành vi tham nhũng trong khu vực nhà nước**: Tham ô tài sản; Nhận hối lộ; Lạm dụng chức vụ, quyền hạn chiếm đoạt tài sản; Lợi dụng chức vụ, quyền hạn trong khi thi hành nhiệm vụ vì vụ lợi; Lạm quyền trong khi thi hành nhiệm vụ vì vụ lợi; Lợi dụng chức vụ, quyền hạn gây ảnh hưởng đối với người khác để trục lợi; Giả mạo trong công tác vì vụ lợi; Đưa hối lộ, môi giới hối lộ để giải quyết công việc của cơ quan/tổ chức/đơn vị vì vụ lợi; Lợi dụng chức vụ, quyền hạn sử dụng trái phép tài sản công vì vụ lợi; Nhũng nhiễu vì vụ lợi; Không thực hiện/thực hiện không đúng nhiệm vụ vì vụ lợi; Lợi dụng chức vụ, quyền hạn để bao che cho người có hành vi vi phạm pháp luật vì vụ lợi.\n- **6.2. Phòng ngừa tham nhũng & Xử lý tài sản tham nhũng**:\n  + **Kiểm soát tài sản, thu nhập**: Người có nghĩa vụ kê khai phải kê khai tài sản, thu nhập và biến động về tài sản, thu nhập của **mình, của vợ hoặc chồng, và con chưa thành niên**.\n  + **Xử lý tài sản tham nhũng (Điều 93)**: Phải được **thu hồi, trả lại cho chủ sở hữu, người quản lý hợp pháp hoặc tịch thu** theo quy định của pháp luật.\n- **6.3 & 6.4. Trách nhiệm của các chủ thể**:\n  + Trách nhiệm của cơ quan nhà nước (Thanh tra Chính phủ, Kiểm toán Nhà nước, Bộ Công an, VKSND, TAND...), người đứng đầu cơ quan/đơn vị, doanh nghiệp ngoài nhà nước, tổ chức xã hội (MTTQ Việt Nam, báo chí, Ban thanh tra nhân dân...) và công dân.",
+          source_citations: [
+            {
+              source_name: "Điều 2, Điều 3 & Điều 93 Luật Phòng, chống tham nhũng 2018; Giáo trình PLĐC - Chương 9",
+              exact_quote: "Tham nhũng là hành vi của người có chức vụ, quyền hạn đã lợi dụng chức vụ, quyền hạn đó vì vụ lợi. Tài sản tham nhũng phải được thu hồi, trả lại cho chủ sở hữu, người quản lý hợp pháp hoặc tịch thu theo quy định của pháp luật."
+            },
+            {
+              source_name: "Luật Phòng, chống tham nhũng 2018 - Mục Kiểm soát tài sản, thu nhập",
+              exact_quote: "Người có nghĩa vụ kê khai phải kê khai tài sản, thu nhập và biến động về tài sản, thu nhập của mình, của vợ hoặc chồng, con chưa thành niên theo quy định của Luật này."
+            }
+          ],
+          comparisons_and_pitfalls: [
+            {
+              topic: "Phạm vi người thân phải kê khai tài sản, thu nhập",
+              distinction: "Chỉ kê khai tài sản của: (1) Bản thân người kê khai, (2) Vợ hoặc chồng, (3) Con chưa thành niên (dưới 18 tuổi).",
+              exam_trap: "Bẫy đáp án: 'Con đã thành niên' hoặc 'Bố mẹ đẻ' -> SAI! Con đã thành niên (từ đủ 18 tuổi) KHÔNG thuộc diện phải kê khai cùng."
+            },
+            {
+              topic: "Khái niệm 'Vụ lợi' vs. 'Nhũng nhiễu'",
+              distinction: "'Vụ lợi' là lợi dụng chức vụ, quyền hạn nhằm đạt được lợi ích vật chất hoặc phi vật chất không chính đáng. 'Nhũng nhiễu' là hành vi cửa quyền, hách dịch, gây khó khăn phiền hà khi thực hiện công vụ.",
+              exam_trap: "Đọc kỹ định nghĩa trong câu hỏi: nếu nhấn mạnh 'đạt được lợi ích vật chất hoặc phi vật chất không chính đáng' -> chọn 'Vụ lợi'."
+            }
+          ],
+          flashcards: [
+            {
+              id: "fc_6_1",
+              front: "Ba đặc điểm cơ bản của hành vi tham nhũng là gì?",
+              back: "1. Chủ thể là người có chức vụ, quyền hạn\n2. Lợi dụng chức vụ, quyền hạn được giao\n3. Động cơ vì vụ lợi",
+              source_ref: "Chương 9, Mục 9.1.1"
+            },
+            {
+              id: "fc_6_2",
+              front: "Luật Phòng, chống tham nhũng 2018 quy định bao nhiêu hành vi tham nhũng trong khu vực nhà nước?",
+              back: "12 hành vi tham nhũng trong khu vực nhà nước (và 3 hành vi tham nhũng trong khu vực ngoài nhà nước).",
+              source_ref: "Điều 2 Luật PCTN 2018"
+            },
+            {
+              id: "fc_6_3",
+              front: "Hành vi của người có chức vụ, quyền hạn đã lợi dụng chức vụ, quyền hạn nhằm đạt được lợi ích vật chất hoặc phi vật chất không chính đáng gọi là gì?",
+              back: "Vụ lợi.",
+              source_ref: "Điều 3 Luật PCTN 2018"
+            },
+            {
+              id: "fc_6_4",
+              front: "Người có nghĩa vụ kê khai tài sản, thu nhập phải kê khai tài sản của những ai?",
+              back: "Của bản thân mình, của vợ hoặc chồng, và của con chưa thành niên.",
+              source_ref: "Chương 9, Mục 9.2.1 & Luật PCTN 2018"
+            },
+            {
+              id: "fc_6_5",
+              front: "Theo Điều 93 Luật Phòng, chống tham nhũng 2018, tài sản tham nhũng phải được xử lý như thế nào?",
+              back: "Phải được thu hồi, trả lại cho chủ sở hữu, người quản lý hợp pháp hoặc tịch thu theo quy định của pháp luật.",
+              source_ref: "Điều 93 Luật PCTN 2018"
+            }
+          ],
+          mcqs: [
+            {
+              id: "mcq_6_1",
+              question: "Hành vi của người có chức vụ, quyền hạn đã lợi dụng chức vụ quyền hạn nhằm đạt được những lợi ích vật chất hoặc lợi ích phi vật chất không chính đáng được gọi là gì?",
+              options: [
+                "Vụ lợi",
+                "Tham ô",
+                "Lạm quyền",
+                "Nhũng nhiễu vì vụ lợi"
+              ],
+              correct_index: 0,
+              explanation: "Theo khoản 7 Điều 3 Luật Phòng, chống tham nhũng 2018, vụ lợi là việc người có chức vụ, quyền hạn đã lợi dụng chức vụ, quyền hạn nhằm đạt được lợi ích vật chất hoặc lợi ích phi vật chất không chính đáng.",
+              source_quote: "Giáo trình Pháp luật đại cương, Chương 9, mục 9.1.1; Luật Phòng, chống tham nhũng 2018.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_6_2",
+              question: "Người có nghĩa vụ kê khai tài sản, thu nhập phải thực hiện nghĩa vụ gì theo Luật Phòng, chống tham nhũng 2018?",
+              options: [
+                "Kê khai tài sản, thu nhập và biến động về tài sản, thu nhập của mình, của vợ hoặc chồng, con chưa thành niên",
+                "Chỉ kê khai tài sản, thu nhập đứng tên bản thân người kê khai",
+                "Kê khai tài sản của mình, của vợ hoặc chồng và tất cả các con (kể cả đã thành niên)",
+                "Kê khai tài sản của bản thân, bố mẹ đẻ và anh chị em ruột"
+              ],
+              correct_index: 0,
+              explanation: "Người có nghĩa vụ kê khai chỉ phải kê khai tài sản, thu nhập và biến động về tài sản, thu nhập của bản thân, của vợ hoặc chồng và con chưa thành niên.",
+              source_quote: "Chương 9, mục 9.2.1, Luật Phòng, chống tham nhũng 2018.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_6_3",
+              question: "Theo quy định của Luật Phòng, chống tham nhũng 2018, tài sản tham nhũng phải được xử lý như thế nào?",
+              options: [
+                "Thu hồi, trả lại cho chủ sở hữu, người quản lý hợp pháp hoặc tịch thu theo quy định của pháp luật",
+                "Chỉ tịch thu sung công quỹ nhà nước trong mọi trường hợp",
+                "Chỉ trả lại cho chủ sở hữu nếu người phạm tội tự nguyện nộp",
+                "Bán đấu giá toàn bộ để chia cho cơ quan phát hiện"
+              ],
+              correct_index: 0,
+              explanation: "Theo Điều 93 Luật Phòng, chống tham nhũng 2018, tài sản tham nhũng phải được thu hồi, trả lại cho chủ sở hữu, người quản lý hợp pháp hoặc tịch thu theo quy định của pháp luật.",
+              source_quote: "Giáo trình Pháp luật đại cương, Chương 9, mục 9.2.1; Điều 93 Luật PCTN 2018.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_6_4",
+              question: "Luật Phòng, chống tham nhũng 2018 xác định có bao nhiêu hành vi tham nhũng trong khu vực nhà nước?",
+              options: [
+                "12 hành vi",
+                "8 hành vi",
+                "10 hành vi",
+                "15 hành vi"
+              ],
+              correct_index: 0,
+              explanation: "Khoản 1 Điều 2 Luật Phòng, chống tham nhũng 2018 quy định cụ thể 12 hành vi tham nhũng trong khu vực nhà nước do người có chức vụ, quyền hạn trong cơ quan, tổ chức, đơn vị khu vực nhà nước thực hiện.",
+              source_quote: "Khoản 1 Điều 2 Luật Phòng, chống tham nhũng 2018.",
+              difficulty: "Trung bình"
+            },
+            {
+              id: "mcq_6_5",
+              question: "Hành vi cửa quyền, hách dịch, đòi hỏi, gây khó khăn, phiền hà của người có chức vụ, quyền hạn trong khi thực hiện nhiệm vụ, công vụ được gọi là gì?",
+              options: [
+                "Nhũng nhiễu",
+                "Tham ô tài sản",
+                "Giả mạo trong công tác",
+                "Lạm quyền"
+              ],
+              correct_index: 0,
+              explanation: "Theo khoản 8 Điều 3 Luật Phòng, chống tham nhũng 2018, nhũng nhiễu là hành vi cửa quyền, hách dịch, đòi hỏi, gây khó khăn, phiền hà của người có chức vụ, quyền hạn trong khi thực hiện nhiệm vụ, công vụ.",
+              source_quote: "Chương 9, mục 9.2.1 & Khoản 8 Điều 3 Luật Phòng, chống tham nhũng 2018.",
+              difficulty: "Cơ bản"
+            }
+          ]
+        },
+        {
+          id: "chap_7",
+          title: "Chương 7: Một số nội dung cơ bản về Quyền con người",
+          summary_30s: "- **Quyền con người** là những đặc quyền tự nhiên, vốn có của tất cả mọi người từ khi sinh ra, không phân biệt chủng tộc, giới tính, tôn giáo, quốc tịch.\n- **4 tính chất cơ bản của quyền con người**: **Tính phổ biến**, **Tính không thể tước bỏ (không thể chuyển nhượng)**, **Tính không thể phân chia**, và **Tính liên hệ và phụ thuộc lẫn nhau**.\n- **Phân biệt**: **Quyền con người** áp dụng cho mọi cá nhân (kể cả người nước ngoài, người không quốc tịch); **Quyền công dân** chỉ áp dụng cho người có quốc tịch của một nhà nước nhất định.\n- **Phân loại nhóm quyền**: Nhóm **Quyền dân sự - chính trị** (ICCPR 1966: quyền sống, tự do tín ngưỡng, kết hôn và lập gia đình...) và Nhóm **Quyền kinh tế - xã hội - văn hóa** (ICESCR 1966: quyền làm việc, giáo dục, chăm sóc sức khỏe...).\n- **Hiến pháp 2013** lần đầu tiên dành trọn **Chương II** quy định về *Quyền con người, quyền và nghĩa vụ cơ bản của công dân*.",
+          summary_detailed: "- **7.1. Tổng quan về quyền con người**:\n  + **Khái niệm**: Quyền con người là những nhu cầu, lợi ích tự nhiên, vốn có và khách quan của con người được ghi nhận và bảo vệ trong pháp luật quốc gia và các thỏa thuận pháp lý quốc tế.\n  + **4 Tính chất cơ bản**:\n    * *Tính phổ biến*: Mọi người đều được hưởng bình đẳng ở mọi nơi trên thế giới.\n    * *Tính không thể tước bỏ/chuyển nhượng*: Không ai có thể bị tước đoạt tùy tiện hay tự bán/tặng quyền con người của mình.\n    * *Tính không thể phân chia*: Các quyền dân sự, chính trị, kinh tế, xã hội, văn hóa đều có tầm quan trọng ngang nhau, không có quyền nào cao hơn quyền nào.\n    * *Tính liên hệ và phụ thuộc lẫn nhau*: Việc thực hiện quyền này là tiền đề, điều kiện bảo đảm cho việc thực hiện các quyền khác.\n  + **Phân biệt Quyền con người vs. Quyền công dân**: Quyền con người mang tính phổ quát toàn cầu (gắn với tư cách con người); Quyền công dân mang tính quốc gia (gắn với chế định quốc tịch, ví dụ: quyền bầu cử, ứng cử).\n- **7.2. Khái quát pháp luật quốc tế về quyền con người**:\n  + **Bộ luật Nhân quyền Quốc tế (International Bill of Human Rights)** gồm 3 văn kiện nền tảng: Tuyên ngôn Thế giới về Nhân quyền (**UDHR 1948**), Công ước Quốc tế về các Quyền Dân sự và Chính trị (**ICCPR 1966**), và Công ước Quốc tế về các Quyền Kinh tế, Xã hội và Văn hóa (**ICESCR 1966**).\n  + Các công ước chuyên biệt tiêu biểu: **CEDAW 1981** (xóa bỏ phân biệt đối xử với phụ nữ), **CRC 1989** (quyền trẻ em).\n- **7.3. Pháp luật Việt Nam về quyền con người**:\n  + **Hiến pháp 2013**: Khẳng định Nhà nước công nhận, tôn trọng, bảo vệ và bảo đảm quyền con người, quyền công dân (Điều 14). Quyền con người, quyền công dân chỉ có thể bị hạn chế theo quy định của luật trong trường hợp cần thiết vì lý do quốc phòng, an ninh quốc gia, trật tự, an toàn xã hội, đạo đức xã hội, sức khỏe của cộng đồng.\n  + **Quyền con người trong kỷ nguyên số & AI**: Phát triển và sử dụng trí tuệ nhân tạo phải lấy con người làm trung tâm, bảo đảm minh bạch, trách nhiệm giải trình, tôn trọng quyền riêng tư và không vượt qua tầm kiểm soát của con người.",
+          source_citations: [
+            {
+              source_name: "Tài liệu dùng trong giảng dạy về Quyền con người tại các cơ sở GDĐH (Bộ GD&ĐT, 2025)",
+              exact_quote: "Quyền con người có 4 tính chất cơ bản: Tính phổ biến; Tính không thể tước bỏ; Tính không thể phân chia; Tính liên hệ và phụ thuộc lẫn nhau. Quyền kết hôn và lập gia đình thuộc nhóm các quyền dân sự, chính trị (Điều 23 Công ước ICCPR 1966)."
+            },
+            {
+              source_name: "Điều 14 Hiến pháp nước CHXHCN Việt Nam 2013",
+              exact_quote: "Ở nước Cộng hòa xã hội chủ nghĩa Việt Nam, các quyền con người, quyền công dân về chính trị, dân sự, kinh tế, văn hóa, xã hội được công nhận, tôn trọng, bảo vệ, bảo đảm theo Hiến pháp và pháp luật."
+            }
+          ],
+          comparisons_and_pitfalls: [
+            {
+              topic: "Nhóm Quyền Dân sự - Chính trị (ICCPR) vs. Quyền Kinh tế - Xã hội - Văn hóa (ICESCR)",
+              distinction: "Quyền làm việc, quyền giáo dục, quyền hưởng tiêu chuẩn sức khỏe cao nhất thuộc nhóm Kinh tế - Xã hội - Văn hóa. Quyền sống, quyền tự do tín ngưỡng, quyền kết hôn và lập gia đình thuộc nhóm Dân sự - Chính trị.",
+              exam_trap: "Đề bài rất hay hỏi: 'Quyền nào dưới đây KHÔNG thuộc nội dung các quyền kinh tế - xã hội - văn hóa?' -> Đáp án chuẩn là 'Quyền kết hôn và lập gia đình' (vì nó thuộc Công ước ICCPR về quyền dân sự - chính trị)."
+            },
+            {
+              topic: "Quyền con người vs. Quyền công dân",
+              distinction: "Quyền con người thuộc về mọi cá nhân không phân biệt quốc tịch (kể cả người nước ngoài cư trú tại Việt Nam). Quyền công dân chỉ dành riêng cho người mang quốc tịch Việt Nam (như quyền bầu cử Đại biểu Quốc hội).",
+              exam_trap: "Không được đồng nhất hoàn toàn hai khái niệm này — quyền con người rộng hơn quyền công dân về phạm vi chủ thể thụ hưởng."
+            }
+          ],
+          flashcards: [
+            {
+              id: "fc_7_1",
+              front: "Nêu 4 tính chất cơ bản của Quyền con người.",
+              back: "1. Tính phổ biến\n2. Tính không thể tước bỏ (không thể chuyển nhượng)\n3. Tính không thể phân chia\n4. Tính liên hệ và phụ thuộc lẫn nhau",
+              source_ref: "Tài liệu Quyền con người (2025), Chương 1"
+            },
+            {
+              id: "fc_7_2",
+              front: "Điểm khác biệt cơ bản nhất giữa 'Quyền con người' và 'Quyền công dân' là gì?",
+              back: "Quyền con người là quyền tự nhiên, vốn có của mọi cá nhân không phân biệt quốc tịch; còn Quyền công dân chỉ áp dụng đối với những người mang quốc tịch của một quốc gia nhất định.",
+              source_ref: "Chương 7, Mục 7.1.2"
+            },
+            {
+              id: "fc_7_3",
+              front: "Bộ luật Nhân quyền Quốc tế (International Bill of Human Rights) bao gồm 3 văn kiện nào?",
+              back: "1. Tuyên ngôn Thế giới về Nhân quyền (UDHR 1948)\n2. Công ước Quốc tế về các Quyền Dân sự và Chính trị (ICCPR 1966)\n3. Công ước Quốc tế về các Quyền Kinh tế, Xã hội và Văn hóa (ICESCR 1966)",
+              source_ref: "Chương 7, Mục 7.2.2"
+            },
+            {
+              id: "fc_7_4",
+              front: "'Quyền kết hôn và lập gia đình' thuộc nhóm quyền dân sự - chính trị hay nhóm quyền kinh tế - xã hội - văn hóa?",
+              back: "Nhóm các quyền dân sự - chính trị (quy định tại Điều 23 Công ước ICCPR 1966).",
+              source_ref: "Bài 2, Mục 2.2 Tài liệu Quyền con người"
+            },
+            {
+              id: "fc_7_5",
+              front: "Theo khoản 2 Điều 14 Hiến pháp 2013, quyền con người, quyền công dân chỉ có thể bị hạn chế trong trường hợp nào?",
+              back: "Chỉ có thể bị hạn chế theo quy định của luật trong trường hợp cần thiết vì lý do quốc phòng, an ninh quốc gia, trật tự, an toàn xã hội, đạo đức xã hội, sức khỏe của cộng đồng.",
+              source_ref: "Điều 14 Hiến pháp 2013"
+            }
+          ],
+          mcqs: [
+            {
+              id: "mcq_7_1",
+              question: "Quyền nào dưới đây KHÔNG thuộc nội dung các quyền kinh tế - xã hội - văn hóa?",
+              options: [
+                "Quyền kết hôn và lập gia đình",
+                "Quyền làm việc",
+                "Quyền về giáo dục",
+                "Quyền được hưởng tiêu chuẩn sức khỏe về thể chất và tinh thần ở mức cao nhất có thể"
+              ],
+              correct_index: 0,
+              explanation: "Quyền kết hôn và lập gia đình được ghi nhận tại Điều 23 Công ước ICCPR 1966, thuộc nhóm các quyền dân sự - chính trị, không thuộc nhóm quyền kinh tế - xã hội - văn hóa.",
+              source_quote: "Giáo trình Lý luận và pháp luật về quyền con người, Bài 2, Mục 2.2.",
+              difficulty: "Trung bình"
+            },
+            {
+              id: "mcq_7_2",
+              question: "Tính chất nào của quyền con người khẳng định rằng các quyền dân sự, chính trị, kinh tế, xã hội và văn hóa đều có tầm quan trọng ngang nhau?",
+              options: [
+                "Tính không thể phân chia",
+                "Tính phổ biến",
+                "Tính không thể tước bỏ",
+                "Tính lịch sử cụ thể"
+              ],
+              correct_index: 0,
+              explanation: "Tính không thể phân chia có nghĩa là tất cả các quyền con người đều có vị trí, tầm quan trọng ngang nhau, không có sự phân chia thứ bậc cao thấp giữa các nhóm quyền.",
+              source_quote: "Tài liệu dùng trong giảng dạy về quyền con người tại các cơ sở GDĐH (2025), Chương 1.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_7_3",
+              question: "Theo khoản 2 Điều 14 Hiến pháp 2013, quyền con người, quyền công dân chỉ có thể bị hạn chế bằng hình thức văn bản nào?",
+              options: [
+                "Theo quy định của luật (do Quốc hội ban hành)",
+                "Theo Nghị định của Chính phủ",
+                "Theo Thông tư của Bộ trưởng",
+                "Theo Quyết định của Ủy ban nhân dân cấp tỉnh"
+              ],
+              correct_index: 0,
+              explanation: "Khoản 2 Điều 14 Hiến pháp 2013 quy định quyền con người, quyền công dân chỉ có thể bị hạn chế theo quy định của luật trong trường hợp cần thiết vì lý do quốc phòng, an ninh quốc gia, trật tự an toàn xã hội, đạo đức xã hội, sức khỏe cộng đồng.",
+              source_quote: "Khoản 2 Điều 14 Hiến pháp nước CHXHCN Việt Nam 2013.",
+              difficulty: "Trung bình"
+            },
+            {
+              id: "mcq_7_4",
+              question: "Văn kiện quốc tế nào được Đại hội đồng Liên hợp quốc thông qua năm 1948 đặt nền móng cho hệ thống pháp luật quốc tế về quyền con người?",
+              options: [
+                "Tuyên ngôn Thế giới về Nhân quyền (UDHR)",
+                "Công ước về quyền trẻ em (CRC)",
+                "Công ước xóa bỏ mọi hình thức phân biệt đối xử với phụ nữ (CEDAW)",
+                "Công ước chống tra tấn (CAT)"
+              ],
+              correct_index: 0,
+              explanation: "Tuyên ngôn Thế giới về Nhân quyền (UDHR) được Đại hội đồng Liên hợp quốc thông qua ngày 10/12/1948 là văn kiện nền tảng đầu tiên của Bộ luật Nhân quyền Quốc tế.",
+              source_quote: "Tài liệu dùng trong giảng dạy về quyền con người (2025), Chương 2.",
+              difficulty: "Cơ bản"
+            },
+            {
+              id: "mcq_7_5",
+              question: "Nhận định nào sau đây là ĐÚNG khi phân biệt quyền con người và quyền công dân?",
+              options: [
+                "Quyền con người thuộc về mọi cá nhân không phân biệt quốc tịch, còn quyền công dân gắn liền với quốc tịch của một quốc gia",
+                "Quyền công dân có phạm vi chủ thể rộng hơn quyền con người",
+                "Người nước ngoài cư trú hợp pháp tại Việt Nam không được hưởng các quyền con người",
+                "Quyền con người chỉ tồn tại sau khi cá nhân đủ 18 tuổi"
+              ],
+              correct_index: 0,
+              explanation: "Quyền con người là quyền tự nhiên, vốn có của mọi con người; còn quyền công dân chỉ dành cho những cá nhân mang quốc tịch của một nhà nước cụ thể.",
+              source_quote: "Chương 7, Mục 7.1.2. Phân biệt quyền con người và quyền công dân.",
+              difficulty: "Cơ bản"
+            }
+          ]
+        }
+      ]
+    };
+
+    // =========================================================================
+    // 2. STATE MANAGEMENT & LOCALSTORAGE PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = "crammaster_app_state_v2";
+
+    function getDefaultExamDateISO() {
+      const d = new Date(Date.now() + 72 * 3600 * 1000);
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    let appState = {
+      theme: "dark",
+      activeTab: "tab1",
+      courseData: JSON.parse(JSON.stringify(SAMPLE_DATA)),
+      examDateTime: getDefaultExamDateISO(),
+      chapterStatus: {},
+      selectedChapterId: "chap_1",
+      summaryTier: "summary_30s",
+      flashcardFilter: "all",
+      flashcardMastered: {},
+      solvedMcqs: {},
+      mistakeBank: [],
+      examHistory: []
+    };
+
+    let fcSession = {
+      queue: [],
+      isFlipped: false,
+      totalInScope: 0,
+      rememberedInSession: 0
+    };
+
+    let examConfig = {
+      selectedChapterIds: [],
+      questionCount: 10,
+      timeLimitMinutes: 15
+    };
+
+    let activeExam = {
+      isRunning: false,
+      questions: [],
+      userAnswers: {},
+      currentIndex: 0,
+      secondsRemaining: 0,
+      totalSeconds: 0,
+      startTimeMs: 0,
+      timerInterval: null
+    };
+
+    let lastExamResult = null;
+    let examReviewFilter = "all";
+
+    let mistakePractice = {
+      isActive: false,
+      filterChapId: "all",
+      queue: [],
+      currentIndex: 0,
+      selectedOption: null,
+      fixedCount: 0
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = {
+            ...appState,
+            ...parsed,
+            courseData: parsed.courseData && Array.isArray(parsed.courseData.chapters) && parsed.courseData.chapters.length > 0
+              ? parsed.courseData
+              : JSON.parse(JSON.stringify(SAMPLE_DATA))
+          };
+        }
+      } catch (e) {
+        console.error("Lỗi đọc localStorage:", e);
+      }
+
+      const chapters = appState.courseData.chapters;
+      if (!chapters.some((c) => c.id === appState.selectedChapterId)) {
+        appState.selectedChapterId = chapters[0]?.id || "";
+      }
+
+      examConfig.selectedChapterIds = chapters.map((c) => c.id);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error("Lỗi lưu localStorage:", e);
+      }
+    }
+
+    // =========================================================================
+    // 3. TEXT FORMATTING & SAFE HTML UTILITIES
+    // =========================================================================
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatRichText(rawText) {
+      if (!rawText) return "";
+      const normalized = String(rawText).replace(/\\n/g, "\n");
+      const lines = normalized.split("\n");
+
+      return lines
+        .map((line) => {
+          const trimmed = line.trim();
+          if (!trimmed) return '<div class="h-2"></div>';
+
+          let escaped = escapeHtml(line);
+          escaped = escaped.replace(/\*\*(.+?)\*\*/g, '<strong class="font-bold text-sky-400">$1</strong>');
+          escaped = escaped.replace(/\*(.+?)\*/g, '<em class="italic text-amber-300">$1</em>');
+
+          if (/^\s{2,}[\-\+\*]/.test(line) || /^\+/.test(trimmed)) {
+            const content = escaped.replace(/^\s*[\-\+\*]\s*/, "");
+            return `<div class="pl-5 flex items-start gap-2 my-1"><span class="text-sky-400 font-bold select-none">•</span><span class="flex-1">${content}</span></div>`;
+          }
+
+          if (/^[\-\•\*]\s+/.test(trimmed)) {
+            const content = escaped.replace(/^\s*[\-\•\*]\s+/, "");
+            return `<div class="flex items-start gap-2.5 my-1.5"><span class="text-sky-400 font-extrabold select-none mt-0.5">▪</span><span class="flex-1">${content}</span></div>`;
+          }
+
+          return `<p class="my-1.5">${escaped}</p>`;
+        })
+        .join("");
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      const colorMap = {
+        info: "bg-slate-800 border-sky-400/50 text-slate-100",
+        success: "bg-slate-800 border-green-500/60 text-green-300",
+        warning: "bg-slate-800 border-amber-500/60 text-amber-300",
+        danger: "bg-slate-800 border-red-500/60 text-red-300"
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-semibold transition-all duration-300 transform translate-y-2 opacity-0 ${colorMap[type] || colorMap.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+
+      requestAnimationFrame(() => {
+        el.classList.remove("translate-y-2", "opacity-0");
+      });
+
+      setTimeout(() => {
+        el.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => el.remove(), 300);
+      }, 2600);
+    }
+
+    // =========================================================================
+    // 4. THEME, HEADER, COUNTDOWN & GLOBAL PROGRESS
+    // =========================================================================
+    function applyTheme() {
+      const htmlEl = document.documentElement;
+      if (appState.theme === "dark") {
+        htmlEl.classList.add("dark");
+      } else {
+        htmlEl.classList.remove("dark");
+      }
+    }
+
+    function toggleTheme() {
+      appState.theme = appState.theme === "dark" ? "light" : "dark";
+      applyTheme();
+      saveState();
+    }
+
+    function getAllMcqsWithChapter() {
+      const list = [];
+      appState.courseData.chapters.forEach((chap) => {
+        (chap.mcqs || []).forEach((mcq) => {
+          list.push({
+            ...mcq,
+            chapterId: chap.id,
+            chapterTitle: chap.title
+          });
+        });
+      });
+      return list;
+    }
+
+    function updateHeaderAndProgress() {
+      const chapters = appState.courseData.chapters || [];
+      const totalChapters = chapters.length;
+      const masteredChapters = chapters.filter((c) => appState.chapterStatus[c.id] === "mastered").length;
+      const chapPercent = totalChapters > 0 ? Math.round((masteredChapters / totalChapters) * 100) : 0;
+
+      const allMcqs = getAllMcqsWithChapter();
+      const totalMcqs = allMcqs.length;
+      const validMcqIds = new Set(allMcqs.map((m) => m.id));
+      const solvedCount = Object.keys(appState.solvedMcqs).filter((id) => validMcqIds.has(id)).length;
+      const mcqPercent = totalMcqs > 0 ? Math.round((solvedCount / totalMcqs) * 100) : 0;
+
+      document.getElementById("header-course-title").textContent = appState.courseData.course_title || "Học phần ôn thi";
+      document.getElementById("header-chapter-badge").textContent = `${totalChapters} chương`;
+      const sidebarCountEl = document.getElementById("sidebar-chap-count");
+      if (sidebarCountEl) sidebarCountEl.textContent = totalChapters;
+
+      document.getElementById("progress-chapters-text").textContent = `${chapPercent}% (${masteredChapters}/${totalChapters} chương)`;
+      document.getElementById("progress-chapters-bar").style.width = `${chapPercent}%`;
+
+      document.getElementById("progress-mcqs-text").textContent = `${solvedCount} / ${totalMcqs} câu đúng`;
+      document.getElementById("progress-mcqs-bar").style.width = `${mcqPercent}%`;
+
+      const validMistakes = appState.mistakeBank.filter((id) => validMcqIds.has(id));
+      if (validMistakes.length !== appState.mistakeBank.length) {
+        appState.mistakeBank = validMistakes;
+        saveState();
+      }
+      const badge = document.getElementById("nav-mistake-badge");
+      if (validMistakes.length > 0) {
+        badge.textContent = validMistakes.length;
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+
+      updateCountdownDisplay(totalChapters - masteredChapters, totalMcqs - solvedCount);
+    }
+
+    function updateCountdownDisplay(remainingChapters, remainingMcqs) {
+      const target = new Date(appState.examDateTime).getTime();
+      const now = Date.now();
+      const displayEl = document.getElementById("countdown-display");
+      const adviceEl = document.getElementById("countdown-advice");
+
+      if (isNaN(target)) {
+        displayEl.textContent = "Chưa đặt lịch thi";
+        adviceEl.textContent = "Bấm để chọn ngày giờ thi KTHP.";
+        return;
+      }
+
+      const diffMs = target - now;
+      if (diffMs <= 0) {
+        displayEl.textContent = "00 Ngày : 00 Giờ : 00 Phút";
+        displayEl.className = "font-mono text-xs sm:text-sm font-bold text-red-400";
+        adviceEl.textContent = "Đã đến giờ thi! Giữ bình tĩnh và tự tin làm bài.";
+        return;
+      }
+
+      const totalMinutes = Math.floor(diffMs / 60000);
+      const days = Math.floor(totalMinutes / (60 * 24));
+      const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+      const minutes = totalMinutes % 60;
+      const pad = (n) => String(n).padStart(2, "0");
+
+      displayEl.textContent = `${pad(days)} Ngày : ${pad(hours)} Giờ : ${pad(minutes)} Phút`;
+
+      const totalHours = diffMs / 3600000;
+      if (totalHours < 6) {
+        displayEl.className = "font-mono text-xs sm:text-sm font-bold text-red-400";
+        adviceEl.textContent = `Nước rút giờ chót! Ưu tiên cày Kho câu sai & Tóm tắt 30s.`;
+      } else if (totalHours < 24) {
+        displayEl.className = "font-mono text-xs sm:text-sm font-bold text-amber-400";
+        const chapsPerHr = Math.max(1, Math.ceil(remainingChapters / Math.max(1, Math.floor(totalHours))));
+        adviceEl.textContent = `Còn dưới 24h! Cần hoàn thành ~${chapsPerHr} chương/giờ & luyện đề.`;
+      } else if (totalHours <= 72) {
+        displayEl.className = "font-mono text-xs sm:text-sm font-bold text-sky-400";
+        const daysLeft = Math.max(1, Math.ceil(totalHours / 24));
+        const chapsPerDay = Math.max(1, Math.ceil(remainingChapters / daysLeft));
+        adviceEl.textContent = `Giai đoạn tăng tốc: Mục tiêu ~${chapsPerDay} chương/ngày + làm đề thử.`;
+      } else {
+        displayEl.className = "font-mono text-xs sm:text-sm font-bold text-green-400";
+        const daysLeft = Math.max(1, Math.ceil(totalHours / 24));
+        const chapsPerDay = Math.max(1, Math.ceil(remainingChapters / daysLeft));
+        adviceEl.textContent = `Lộ trình ổn định: Duy trì ~${chapsPerDay} chương/ngày (${remainingMcqs} câu chưa thuộc).`;
+      }
+    }
+
+    function openExamDateModal() {
+      document.getElementById("exam-datetime-input").value = appState.examDateTime || getDefaultExamDateISO();
+      const modal = document.getElementById("exam-date-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeExamDateModal() {
+      const modal = document.getElementById("exam-date-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function setQuickExamOffset(hours) {
+      const d = new Date(Date.now() + hours * 3600 * 1000);
+      const pad = (n) => String(n).padStart(2, "0");
+      document.getElementById("exam-datetime-input").value =
+        `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function saveExamDateTime() {
+      const val = document.getElementById("exam-datetime-input").value;
+      if (!val) {
+        showToast("Vui lòng chọn ngày giờ thi hợp lệ.", "warning");
+        return;
+      }
+      appState.examDateTime = val;
+      saveState();
+      updateHeaderAndProgress();
+      closeExamDateModal();
+      showToast("Đã cập nhật lịch thi KTHP!", "success");
+    }
+
+    // =========================================================================
+    // 5. TAB NAVIGATION
+    // =========================================================================
+    function switchTab(tabId) {
+      if (activeExam.isRunning) {
+        showToast("Đang trong phòng thi! Hãy nộp bài hoặc bấm Thoát trước.", "warning");
+        return;
+      }
+
+      appState.activeTab = tabId;
+      saveState();
+
+      document.querySelectorAll(".tab-view").forEach((el) => el.classList.add("hidden"));
+      document.getElementById(`view-${tabId}`).classList.remove("hidden");
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        const isTarget = btn.dataset.tab === tabId;
+        if (isTarget) {
+          btn.classList.add("bg-sky-500/15", "text-sky-400", "border", "border-sky-400/30");
+          btn.classList.remove("text-muted", "hover:text-main");
+        } else {
+          btn.classList.remove("bg-sky-500/15", "text-sky-400", "border", "border-sky-400/30");
+          btn.classList.add("text-muted", "hover:text-main");
+        }
+      });
+
+      if (tabId === "tab1") renderTab1();
+      if (tabId === "tab2") renderTab2();
+      if (tabId === "tab3") renderTab3Setup();
+      if (tabId === "tab4") renderTab4();
+    }
+
+    // =========================================================================
+    // 6. TAB 1: KNOWLEDGE MAP & 3-TIER SUMMARY
+    // =========================================================================
+    const STATUS_META = {
+      not_started: {
+        label: "Chưa học",
+        badgeClass: "bg-slate-500/20 text-slate-300 border-slate-500/40",
+        dotClass: "bg-slate-400"
+      },
+      reviewing: {
+        label: "Đang ôn",
+        badgeClass: "bg-amber-500/20 text-amber-400 border-amber-500/40",
+        dotClass: "bg-amber-400"
+      },
+      mastered: {
+        label: "Đã thuộc",
+        badgeClass: "bg-green-500/20 text-green-400 border-green-500/40",
+        dotClass: "bg-green-400"
+      }
+    };
+
+    function cycleChapterStatus(chapId, event) {
+      if (event) event.stopPropagation();
+      const order = ["not_started", "reviewing", "mastered"];
+      const current = appState.chapterStatus[chapId] || "not_started";
+      const next = order[(order.indexOf(current) + 1) % order.length];
+      appState.chapterStatus[chapId] = next;
+      saveState();
+      updateHeaderAndProgress();
+      renderTab1();
+    }
+
+    function selectChapter(chapId) {
+      appState.selectedChapterId = chapId;
+      saveState();
+      renderTab1();
+    }
+
+    function setSummaryTier(tier) {
+      appState.summaryTier = tier;
+      saveState();
+      renderTab1();
+    }
+
+    function jumpToChapterFlashcards(chapId) {
+      appState.flashcardFilter = chapId;
+      saveState();
+      switchTab("tab2");
+    }
+
+    function jumpToChapterQuiz(chapId) {
+      examConfig.selectedChapterIds = [chapId];
+      examConfig.questionCount = "all";
+      switchTab("tab3");
+    }
+
+    function renderTab1() {
+      const chapters = appState.courseData.chapters || [];
+      if (chapters.length === 0) return;
+
+      const listEl = document.getElementById("chapter-list-container");
+      listEl.innerHTML = chapters
+        .map((chap, idx) => {
+          const isSelected = chap.id === appState.selectedChapterId;
+          const stKey = appState.chapterStatus[chap.id] || "not_started";
+          const st = STATUS_META[stKey];
+          const fcCount = (chap.flashcards || []).length;
+          const mcqCount = (chap.mcqs || []).length;
+
+          return `
+            <div onclick="selectChapter('${escapeHtml(chap.id)}')"
+              class="cursor-pointer min-w-[250px] lg:min-w-0 p-3 rounded-xl border transition flex flex-col justify-between gap-2 ${
+                isSelected
+                  ? "bg-sky-500/12 border-sky-400 shadow-sm"
+                  : "app-elevated hover:border-sky-400/50"
+              }">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-start gap-2 min-w-0">
+                  <span class="shrink-0 mt-0.5 px-1.5 py-0.5 rounded font-mono text-[10px] font-bold ${
+                    isSelected ? "bg-sky-500 text-slate-950" : "bg-slate-500/20 text-muted"
+                  }">C${idx + 1}</span>
+                  <span class="text-xs font-bold leading-snug line-clamp-2 ${isSelected ? "text-sky-400" : "text-main"}">
+                    ${escapeHtml(chap.title)}
+                  </span>
+                </div>
+                <button type="button" onclick="cycleChapterStatus('${escapeHtml(chap.id)}', event)"
+                  title="Bấm để đổi trạng thái: Chưa học -> Đang ôn -> Đã thuộc"
+                  class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition hover:scale-105 ${st.badgeClass}">
+                  <span class="w-1.5 h-1.5 rounded-full ${st.dotClass}"></span>
+                  <span>${st.label}</span>
+                </button>
+              </div>
+              <div class="flex items-center gap-3 text-[11px] text-muted pl-7">
+                <span>${fcCount} Flashcards</span>
+                <span>•</span>
+                <span>${mcqCount} Câu trắc nghiệm</span>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      const activeChap = chapters.find((c) => c.id === appState.selectedChapterId) || chapters[0];
+      const stKey = appState.chapterStatus[activeChap.id] || "not_started";
+      const st = STATUS_META[stKey];
+
+      let tierContentHtml = "";
+      if (appState.summaryTier === "summary_30s") {
+        tierContentHtml = `
+          <div class="p-4 sm:p-5 rounded-2xl bg-sky-500/8 border border-sky-400/30">
+            <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-400 mb-3">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+              </svg>
+              <span>Nắm trọn khung xương chương trong 30 giây</span>
+            </div>
+            <div class="text-sm sm:text-base leading-relaxed text-main">
+              ${formatRichText(activeChap.summary_30s || "Chưa có dữ liệu tóm tắt 30s cho chương này.")}
+            </div>
+          </div>
+        `;
+      } else if (appState.summaryTier === "summary_detailed") {
+        tierContentHtml = `
+          <div class="p-4 sm:p-5 rounded-2xl app-elevated">
+            <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-400 mb-3">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/>
+              </svg>
+              <span>Hệ thống hóa chi tiết trọng tâm</span>
+            </div>
+            <div class="text-sm sm:text-[15px] leading-7 text-main">
+              ${formatRichText(activeChap.summary_detailed || "Chưa có dữ liệu chi tiết trọng tâm cho chương này.")}
+            </div>
+          </div>
+        `;
+      } else {
+        const citations = activeChap.source_citations || [];
+        if (citations.length === 0) {
+          tierContentHtml = `<div class="p-5 rounded-2xl app-elevated text-sm text-muted">Chưa có trích dẫn gốc cho chương này.</div>`;
+        } else {
+          tierContentHtml = `
+            <div class="space-y-3">
+              ${citations
+                .map(
+                  (cit) => `
+                  <blockquote class="p-4 sm:p-5 rounded-2xl app-elevated border-l-4 border-l-sky-400 space-y-2">
+                    <div class="text-sm sm:text-[15px] italic leading-relaxed text-main">
+                      “${formatRichText(cit.exact_quote)}”
+                    </div>
+                    <footer class="flex items-center gap-1.5 text-xs font-semibold text-sky-400 pt-1">
+                      <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                      </svg>
+                      <span>Nguồn: ${escapeHtml(cit.source_name || "Tài liệu gốc")}</span>
+                    </footer>
+                  </blockquote>
+                `
+                )
+                .join("")}
+            </div>
+          `;
+        }
+      }
+
+      const detailEl = document.getElementById("chapter-detail-container");
+      detailEl.innerHTML = `
+        <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-app">
+          <h2 class="text-lg sm:text-xl font-extrabold leading-snug flex-1">${escapeHtml(activeChap.title)}</h2>
+          <button type="button" onclick="cycleChapterStatus('${escapeHtml(activeChap.id)}', event)"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border transition hover:scale-105 ${st.badgeClass}">
+            <span class="w-2 h-2 rounded-full ${st.dotClass}"></span>
+            <span>Trạng thái: ${st.label} (Bấm đổi)</span>
+          </button>
+        </div>
+
+        <!-- 3-Tier Segmented Control -->
+        <div class="my-4 p-1 rounded-xl app-elevated grid grid-cols-3 gap-1">
+          <button type="button" onclick="setSummaryTier('summary_30s')"
+            class="py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition ${
+              appState.summaryTier === "summary_30s"
+                ? "bg-sky-500 text-slate-950 shadow"
+                : "text-muted hover:text-main"
+            }">
+            ⚡ Tóm tắt 30s
+          </button>
+          <button type="button" onclick="setSummaryTier('summary_detailed')"
+            class="py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition ${
+              appState.summaryTier === "summary_detailed"
+                ? "bg-sky-500 text-slate-950 shadow"
+                : "text-muted hover:text-main"
+            }">
+            📘 Chi tiết trọng tâm
+          </button>
+          <button type="button" onclick="setSummaryTier('source_citations')"
+            class="py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition ${
+              appState.summaryTier === "source_citations"
+                ? "bg-sky-500 text-slate-950 shadow"
+                : "text-muted hover:text-main"
+            }">
+            📜 Trích dẫn gốc
+          </button>
+        </div>
+
+        <!-- Tier Content -->
+        <div>${tierContentHtml}</div>
+
+        <!-- Quick Chapter Practice Buttons -->
+        <div class="mt-6 pt-4 border-t border-app grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button type="button" onclick="jumpToChapterFlashcards('${escapeHtml(activeChap.id)}')"
+            class="py-3.5 px-4 rounded-xl app-elevated hover:border-sky-400 text-sky-400 font-bold text-sm flex items-center justify-center gap-2 transition min-h-[48px]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/>
+            </svg>
+            <span>Luyện Flashcard chương này (${(activeChap.flashcards || []).length})</span>
+          </button>
+
+          <button type="button" onclick="jumpToChapterQuiz('${escapeHtml(activeChap.id)}')"
+            class="py-3.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow transition min-h-[48px]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2m-6 9l2 2 4-4"/>
+            </svg>
+            <span>Làm trắc nghiệm chương này (${(activeChap.mcqs || []).length})</span>
+          </button>
+        </div>
+      `;
+
+      // Render Comparisons & Pitfalls
+      const pitfalls = activeChap.comparisons_and_pitfalls || [];
+      const pitfallsEl = document.getElementById("chapter-pitfalls-container");
+      if (pitfalls.length === 0) {
+        pitfallsEl.innerHTML = `
+          <h3 class="text-base font-bold">Bảng Đối Chiếu & Bẫy Đề Thi</h3>
+          <p class="text-sm text-muted mt-2">Chưa có dữ liệu phân tích bẫy đề thi cho chương này.</p>
+        `;
+      } else {
+        pitfallsEl.innerHTML = `
+          <div class="flex items-center gap-2 mb-4">
+            <span class="p-1.5 rounded-lg bg-amber-500/15 text-amber-400">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+              </svg>
+            </span>
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold">Bảng Đối Chiếu & Bẫy Đề Thi</h3>
+              <p class="text-xs text-muted">Các cặp khái niệm dễ nhầm lẫn và điểm gài bẫy thường gặp trong đề KTHP</p>
+            </div>
+          </div>
+
+          <div class="space-y-3.5">
+            ${pitfalls
+              .map(
+                (item, index) => `
+                <div class="rounded-2xl app-elevated p-4 sm:p-5 space-y-3">
+                  <div class="font-bold text-sm sm:text-base text-sky-400 flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-md bg-sky-500/15 text-xs font-mono">#${index + 1}</span>
+                    <span>${escapeHtml(item.topic)}</span>
+                  </div>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
+                    <div class="p-3.5 rounded-xl bg-sky-500/8 border border-sky-400/25">
+                      <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400 block mb-1">✓ Điểm phân biệt cốt lõi</span>
+                      <div class="leading-relaxed text-main">${formatRichText(item.distinction)}</div>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-red-500/8 border border-red-400/30">
+                      <span class="text-[11px] font-bold uppercase tracking-wider text-red-400 block mb-1">⚠ Cảnh báo bẫy trắc nghiệm</span>
+                      <div class="leading-relaxed text-main">${formatRichText(item.exam_trap)}</div>
+                    </div>
+                  </div>
+                </div>
+              `
+              )
+              .join("")}
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 7. TAB 2: SMART FLASHCARD (SPACED REPETITION LOOP)
+    // =========================================================================
+    function buildFlashcardQueue() {
+      const chapters = appState.courseData.chapters || [];
+      let cards = [];
+      chapters.forEach((chap) => {
+        if (appState.flashcardFilter === "all" || appState.flashcardFilter === chap.id) {
+          (chap.flashcards || []).forEach((fc) => {
+            cards.push({
+              ...fc,
+              chapterTitle: chap.title
+            });
+          });
+        }
+      });
+
+      fcSession.queue = cards;
+      fcSession.isFlipped = false;
+      fcSession.totalInScope = cards.length;
+      fcSession.rememberedInSession = 0;
+    }
+
+    function onFlashcardFilterChange() {
+      appState.flashcardFilter = document.getElementById("fc-chapter-filter").value;
+      saveState();
+      buildFlashcardQueue();
+      renderFlashcardStage();
+    }
+
+    function resetFlashcardSession() {
+      buildFlashcardQueue();
+      renderFlashcardStage();
+      showToast("Đã làm mới phiên học Flashcard.", "info");
+    }
+
+    function flipFlashcard() {
+      if (fcSession.queue.length === 0) return;
+      fcSession.isFlipped = !fcSession.isFlipped;
+      const inner = document.getElementById("fc-card-inner");
+      if (inner) {
+        inner.classList.toggle("is-flipped", fcSession.isFlipped);
+      }
+    }
+
+    function handleFlashcardAgain() {
+      if (fcSession.queue.length === 0) return;
+      const current = fcSession.queue.shift();
+      fcSession.queue.push(current);
+      fcSession.isFlipped = false;
+      renderFlashcardStage();
+      showToast("Đã đẩy thẻ xuống cuối hàng đợi để ôn lại!", "warning");
+    }
+
+    function handleFlashcardRemembered() {
+      if (fcSession.queue.length === 0) return;
+      const current = fcSession.queue.shift();
+      appState.flashcardMastered[current.id] = true;
+      fcSession.rememberedInSession += 1;
+      fcSession.isFlipped = false;
+      saveState();
+      renderFlashcardStage();
+    }
+
+    function renderTab2() {
+      const chapters = appState.courseData.chapters || [];
+      const selectEl = document.getElementById("fc-chapter-filter");
+      const optionsHtml = [
+        `<option value="all">Tất cả các chương (${chapters.reduce((sum, c) => sum + (c.flashcards || []).length, 0)} thẻ)</option>`,
+        ...chapters.map(
+          (c) =>
+            `<option value="${escapeHtml(c.id)}">${escapeHtml(c.title)} (${(c.flashcards || []).length} thẻ)</option>`
+        )
+      ].join("");
+      selectEl.innerHTML = optionsHtml;
+
+      if (appState.flashcardFilter !== "all" && !chapters.some((c) => c.id === appState.flashcardFilter)) {
+        appState.flashcardFilter = "all";
+      }
+      selectEl.value = appState.flashcardFilter;
+
+      buildFlashcardQueue();
+      renderFlashcardStage();
+    }
+
+    function renderFlashcardStage() {
+      const counterEl = document.getElementById("fc-queue-counter");
+      const stageEl = document.getElementById("fc-stage-container");
+
+      counterEl.textContent = `Còn lại: ${fcSession.queue.length} / ${fcSession.totalInScope} thẻ`;
+
+      if (fcSession.totalInScope === 0) {
+        stageEl.innerHTML = `
+          <div class="app-card rounded-2xl p-8 text-center space-y-3">
+            <p class="text-base font-bold">Chưa có thẻ Flashcard nào trong phạm vi này.</p>
+            <p class="text-sm text-muted">Hãy chọn chương khác hoặc nạp dữ liệu JSON mới.</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (fcSession.queue.length === 0) {
+        stageEl.innerHTML = `
+          <div class="app-card rounded-2xl p-8 sm:p-10 text-center space-y-4">
+            <div class="w-16 h-16 rounded-2xl bg-green-500/15 text-green-400 flex items-center justify-center mx-auto">
+              <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+              </svg>
+            </div>
+            <h3 class="text-xl font-extrabold">Hoàn thành vòng lặp ghi nhớ!</h3>
+            <p class="text-sm text-muted max-w-md mx-auto">
+              Bạn đã đánh dấu <strong>Đã nhớ</strong> toàn bộ ${fcSession.totalInScope} thẻ Flashcard trong phạm vi đã chọn.
+            </p>
+            <div class="flex flex-wrap justify-center gap-3 pt-2">
+              <button type="button" onclick="resetFlashcardSession()"
+                class="px-5 py-3 rounded-xl app-elevated hover:border-sky-400 font-bold text-sm transition">
+                Ôn lại bộ thẻ này
+              </button>
+              <button type="button" onclick="switchTab('tab3')"
+                class="px-5 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm transition">
+                Chuyển sang Thi thử ngay
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const card = fcSession.queue[0];
+      stageEl.innerHTML = `
+        <!-- 3D Flip Card -->
+        <div onclick="flipFlashcard()" class="perspective-1200 w-full h-[320px] sm:h-[360px] cursor-pointer select-none">
+          <div id="fc-card-inner" class="flashcard-inner ${fcSession.isFlipped ? "is-flipped" : ""}">
+            <!-- FRONT -->
+            <div class="flashcard-face p-6 sm:p-8">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-400 font-bold uppercase tracking-wider">Mặt trước • Câu hỏi</span>
+                <span class="text-muted truncate max-w-[220px]">${escapeHtml(card.chapterTitle)}</span>
+              </div>
+
+              <div class="my-auto py-4 text-center overflow-y-auto max-h-[210px]">
+                <div class="text-lg sm:text-2xl font-bold leading-snug text-main">
+                  ${formatRichText(card.front)}
+                </div>
+              </div>
+
+              <div class="text-center text-xs text-muted flex items-center justify-center gap-1.5">
+                <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <span>Chạm vào thẻ hoặc bấm Space để lật xem đáp án</span>
+              </div>
+            </div>
+
+            <!-- BACK -->
+            <div class="flashcard-face flashcard-back p-6 sm:p-8 border-sky-400/50">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="px-2.5 py-1 rounded-lg bg-green-500/15 text-green-400 font-bold uppercase tracking-wider">Mặt sau • Đáp án</span>
+                <span class="px-2.5 py-1 rounded-lg app-elevated text-muted font-mono text-[11px] truncate max-w-[230px]">
+                  📌 ${escapeHtml(card.source_ref || "Tài liệu học phần")}
+                </span>
+              </div>
+
+              <div class="my-auto py-4 overflow-y-auto max-h-[215px] text-left sm:text-center">
+                <div class="text-base sm:text-xl font-semibold leading-relaxed text-main">
+                  ${formatRichText(card.back)}
+                </div>
+              </div>
+
+              <div class="text-center text-xs text-muted">
+                <span>Đánh giá mức độ ghi nhớ của bạn bên dưới</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Large Thumb-Friendly Action Buttons -->
+        <div class="grid grid-cols-2 gap-3 sm:gap-4 pt-2">
+          <button type="button" onclick="handleFlashcardAgain()"
+            class="py-4 px-4 rounded-2xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-400 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition active:scale-[0.98] min-h-[56px]">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+            </svg>
+            <span>Chưa nhớ (Ôn lại)</span>
+          </button>
+
+          <button type="button" onclick="handleFlashcardRemembered()"
+            class="py-4 px-4 rounded-2xl bg-green-500 hover:bg-green-400 text-slate-950 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg shadow-green-500/20 transition active:scale-[0.98] min-h-[56px]">
+            <span>Đã nhớ</span>
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+            </svg>
+          </button>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. TAB 3: EXAM SIMULATOR
+    // =========================================================================
+    function renderTab3Setup() {
+      document.getElementById("exam-setup-view").classList.remove("hidden");
+      document.getElementById("exam-active-view").classList.add("hidden");
+      document.getElementById("exam-result-view").classList.add("hidden");
+
+      const chapters = appState.courseData.chapters || [];
+      const validIds = new Set(chapters.map((c) => c.id));
+      examConfig.selectedChapterIds = examConfig.selectedChapterIds.filter((id) => validIds.has(id));
+      if (examConfig.selectedChapterIds.length === 0 && chapters.length > 0) {
+        examConfig.selectedChapterIds = chapters.map((c) => c.id);
+      }
+
+      const checkboxContainer = document.getElementById("exam-chapter-checkboxes");
+      checkboxContainer.innerHTML = chapters
+        .map((chap) => {
+          const checked = examConfig.selectedChapterIds.includes(chap.id);
+          const count = (chap.mcqs || []).length;
+          return `
+            <label class="cursor-pointer flex items-center justify-between p-3.5 rounded-xl border transition ${
+              checked ? "bg-sky-500/12 border-sky-400" : "app-elevated hover:border-sky-400/50"
+            }">
+              <div class="flex items-center gap-3 min-w-0">
+                <input type="checkbox" value="${escapeHtml(chap.id)}" ${checked ? "checked" : ""}
+                  onchange="toggleExamChapter('${escapeHtml(chap.id)}')"
+                  class="w-4 h-4 accent-sky-400 rounded cursor-pointer shrink-0" />
+                <span class="text-sm font-semibold truncate">${escapeHtml(chap.title)}</span>
+              </div>
+              <span class="text-xs font-mono text-muted shrink-0 ml-2">${count} câu</span>
+            </label>
+          `;
+        })
+        .join("");
+
+      updateAvailableExamQuestionsCount();
+      updateExamOptionPills();
+    }
+
+    function toggleExamChapter(chapId) {
+      const idx = examConfig.selectedChapterIds.indexOf(chapId);
+      if (idx >= 0) {
+        examConfig.selectedChapterIds.splice(idx, 1);
+      } else {
+        examConfig.selectedChapterIds.push(chapId);
+      }
+      renderTab3Setup();
+    }
+
+    function toggleAllExamChapters() {
+      const chapters = appState.courseData.chapters || [];
+      if (examConfig.selectedChapterIds.length === chapters.length) {
+        examConfig.selectedChapterIds = [];
+      } else {
+        examConfig.selectedChapterIds = chapters.map((c) => c.id);
+      }
+      renderTab3Setup();
+    }
+
+    function getPoolForSelectedExamChapters() {
+      const chapters = appState.courseData.chapters || [];
+      const pool = [];
+      chapters.forEach((chap) => {
+        if (examConfig.selectedChapterIds.includes(chap.id)) {
+          (chap.mcqs || []).forEach((m) => {
+            pool.push({
+              ...m,
+              chapterId: chap.id,
+              chapterTitle: chap.title
+            });
+          });
+        }
+      });
+      return pool;
+    }
+
+    function updateAvailableExamQuestionsCount() {
+      const pool = getPoolForSelectedExamChapters();
+      document.getElementById("exam-available-count").textContent = `Khả dụng: ${pool.length} câu`;
+    }
+
+    function selectExamCount(count) {
+      examConfig.questionCount = count;
+      updateExamOptionPills();
+    }
+
+    function selectExamTime(minutes) {
+      examConfig.timeLimitMinutes = minutes;
+      updateExamOptionPills();
+    }
+
+    function updateExamOptionPills() {
+      document.querySelectorAll(".exam-count-btn").forEach((btn) => {
+        const val = btn.dataset.count === "all" ? "all" : Number(btn.dataset.count);
+        const active = val === examConfig.questionCount;
+        btn.className = `exam-count-btn py-3 rounded-xl font-bold text-sm border transition ${
+          active
+            ? "bg-sky-500 text-slate-950 border-sky-400 shadow"
+            : "app-elevated text-main hover:border-sky-400/60"
+        }`;
+      });
+
+      document.querySelectorAll(".exam-time-btn").forEach((btn) => {
+        const val = Number(btn.dataset.time);
+        const active = val === examConfig.timeLimitMinutes;
+        btn.className = `exam-time-btn py-3 rounded-xl font-bold text-sm border transition ${
+          active
+            ? "bg-sky-500 text-slate-950 border-sky-400 shadow"
+            : "app-elevated text-main hover:border-sky-400/60"
+        }`;
+      });
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startExam() {
+      const pool = getPoolForSelectedExamChapters();
+      if (pool.length === 0) {
+        showToast("Vui lòng chọn ít nhất 1 chương có câu hỏi trắc nghiệm!", "warning");
+        return;
+      }
+
+      const shuffledPool = shuffleArray(pool);
+      const targetCount =
+        examConfig.questionCount === "all"
+          ? shuffledPool.length
+          : Math.min(Number(examConfig.questionCount), shuffledPool.length);
+
+      const selectedQuestions = shuffledPool.slice(0, targetCount).map((q) => {
+        const optionObjects = (q.options || []).map((optText, idx) => ({
+          text: optText,
+          isCorrect: idx === q.correct_index
+        }));
+        const shuffledOptions = shuffleArray(optionObjects);
+        const newCorrectIndex = shuffledOptions.findIndex((o) => o.isCorrect);
+
+        return {
+          ...q,
+          shuffledOptions: shuffledOptions.map((o) => o.text),
+          shuffledCorrectIndex: newCorrectIndex
+        };
+      });
+
+      activeExam = {
+        isRunning: true,
+        questions: selectedQuestions,
+        userAnswers: {},
+        currentIndex: 0,
+        secondsRemaining: examConfig.timeLimitMinutes * 60,
+        totalSeconds: examConfig.timeLimitMinutes * 60,
+        startTimeMs: Date.now(),
+        timerInterval: null
+      };
+
+      document.getElementById("main-nav").classList.add("hidden");
+      document.getElementById("exam-setup-view").classList.add("hidden");
+      document.getElementById("exam-result-view").classList.add("hidden");
+      document.getElementById("exam-active-view").classList.remove("hidden");
+
+      if (examConfig.timeLimitMinutes > 0) {
+        updateExamTimerUi();
+        activeExam.timerInterval = setInterval(() => {
+          activeExam.secondsRemaining -= 1;
+          updateExamTimerUi();
+          if (activeExam.secondsRemaining <= 0) {
+            clearInterval(activeExam.timerInterval);
+            showToast("Đã hết thời gian làm bài! Hệ thống tự động nộp bài.", "warning");
+            submitExam();
+          }
+        }, 1000);
+      } else {
+        document.getElementById("exam-live-timer").textContent = "Không giới hạn";
+        document.getElementById("exam-live-timer").className = "font-mono text-base sm:text-lg font-extrabold text-green-400";
+      }
+
+      renderActiveExamQuestion();
+    }
+
+    function updateExamTimerUi() {
+      const timerEl = document.getElementById("exam-live-timer");
+      const barEl = document.getElementById("exam-timer-bar");
+      const sec = Math.max(0, activeExam.secondsRemaining);
+      const mins = Math.floor(sec / 60);
+      const remSec = sec % 60;
+      timerEl.textContent = `${String(mins).padStart(2, "0")}:${String(remSec).padStart(2, "0")}`;
+
+      if (sec <= 60) {
+        timerEl.className = "font-mono text-lg sm:text-xl font-extrabold text-red-400";
+        barEl.classList.add("urgent-pulse");
+      } else {
+        timerEl.className = "font-mono text-lg sm:text-xl font-extrabold text-sky-400";
+        barEl.classList.remove("urgent-pulse");
+      }
+    }
+
+    function selectExamOption(optIdx) {
+      if (!activeExam.isRunning) return;
+      activeExam.userAnswers[activeExam.currentIndex] = optIdx;
+      renderActiveExamQuestion();
+    }
+
+    function goToExamQuestion(index) {
+      if (index < 0 || index >= activeExam.questions.length) return;
+      activeExam.currentIndex = index;
+      renderActiveExamQuestion();
+    }
+
+    function renderActiveExamQuestion() {
+      const total = activeExam.questions.length;
+      const idx = activeExam.currentIndex;
+      const q = activeExam.questions[idx];
+      const answeredCount = Object.keys(activeExam.userAnswers).length;
+
+      document.getElementById("exam-answered-status").textContent = `Đã làm: ${answeredCount}/${total}`;
+
+      const gridEl = document.getElementById("exam-question-grid");
+      gridEl.innerHTML = activeExam.questions
+        .map((_, i) => {
+          const isCurrent = i === idx;
+          const isAnswered = activeExam.userAnswers[i] !== undefined;
+          let cls = "app-elevated text-muted";
+          if (isCurrent) {
+            cls = "bg-sky-500 text-slate-950 font-extrabold ring-2 ring-sky-300";
+          } else if (isAnswered) {
+            cls = "bg-sky-500/20 text-sky-400 border border-sky-400/50 font-bold";
+          }
+          return `
+            <button type="button" onclick="goToExamQuestion(${i})"
+              class="w-9 h-9 rounded-lg text-xs font-mono transition ${cls}">
+              ${i + 1}
+            </button>
+          `;
+        })
+        .join("");
+
+      const letters = ["A", "B", "C", "D"];
+      const userChoice = activeExam.userAnswers[idx];
+
+      const cardEl = document.getElementById("exam-question-card");
+      cardEl.innerHTML = `
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-400 font-bold">Câu ${idx + 1} / ${total}</span>
+          <span class="px-2.5 py-1 rounded-lg app-elevated text-muted font-medium">${escapeHtml(q.difficulty || "Trắc nghiệm")}</span>
+        </div>
+
+        <div class="text-base sm:text-lg font-bold leading-relaxed text-main">
+          ${formatRichText(q.question)}
+        </div>
+
+        <div class="space-y-3">
+          ${q.shuffledOptions
+            .map((optText, optIdx) => {
+              const isSelected = userChoice === optIdx;
+              return `
+                <button type="button" onclick="selectExamOption(${optIdx})"
+                  class="w-full text-left p-4 rounded-2xl border-2 transition flex items-start gap-3.5 min-h-[56px] ${
+                    isSelected
+                      ? "bg-sky-500/15 border-sky-400 shadow-sm"
+                      : "app-elevated border-transparent hover:border-sky-400/50"
+                  }">
+                  <span class="w-8 h-8 rounded-xl flex items-center justify-center font-mono font-bold text-sm shrink-0 ${
+                    isSelected ? "bg-sky-500 text-slate-950" : "bg-slate-500/20 text-main"
+                  }">
+                    ${letters[optIdx] || optIdx + 1}
+                  </span>
+                  <span class="text-sm sm:text-base font-medium leading-snug pt-1 flex-1 text-main">
+                    ${escapeHtml(optText)}
+                  </span>
+                </button>
+              `;
+            })
+            .join("")}
+        </div>
+
+        <div class="pt-4 border-t border-app flex items-center justify-between gap-3">
+          <button type="button" onclick="goToExamQuestion(${idx - 1})" ${idx === 0 ? "disabled" : ""}
+            class="px-4 py-3 rounded-xl app-elevated font-bold text-sm transition min-h-[48px] ${
+              idx === 0 ? "opacity-40 cursor-not-allowed" : "hover:border-sky-400"
+            }">
+            ← Câu trước
+          </button>
+
+          ${
+            idx < total - 1
+              ? `<button type="button" onclick="goToExamQuestion(${idx + 1})"
+                  class="px-5 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm transition min-h-[48px]">
+                  Câu tiếp theo →
+                </button>`
+              : `<button type="button" onclick="confirmSubmitExam()"
+                  class="px-6 py-3 rounded-xl bg-green-500 hover:bg-green-400 text-slate-950 font-extrabold text-sm shadow transition min-h-[48px]">
+                  Hoàn tất & Nộp bài
+                </button>`
+          }
+        </div>
+      `;
+    }
+
+    function abortExam() {
+      if (confirm("Bạn có chắc muốn thoát bài thi hiện tại? Kết quả sẽ không được lưu.")) {
+        clearInterval(activeExam.timerInterval);
+        activeExam.isRunning = false;
+        document.getElementById("main-nav").classList.remove("hidden");
+        renderTab3Setup();
+      }
+    }
+
+    function confirmSubmitExam() {
+      const total = activeExam.questions.length;
+      const answered = Object.keys(activeExam.userAnswers).length;
+      if (answered < total) {
+        const ok = confirm(`Bạn mới làm ${answered}/${total} câu. Các câu bỏ trống sẽ tính là sai và lưu vào Kho câu sai. Nộp bài ngay?`);
+        if (!ok) return;
+      }
+      submitExam();
+    }
+
+    function submitExam() {
+      clearInterval(activeExam.timerInterval);
+      activeExam.isRunning = false;
+      document.getElementById("main-nav").classList.remove("hidden");
+
+      const elapsedSeconds = Math.max(1, Math.round((Date.now() - activeExam.startTimeMs) / 1000));
+      const mins = Math.floor(elapsedSeconds / 60);
+      const secs = elapsedSeconds % 60;
+      const timeTakenStr = `${mins} phút ${secs} giây`;
+
+      let correctCount = 0;
+      let wrongCount = 0;
+
+      const detailedItems = activeExam.questions.map((q, idx) => {
+        const userChoice = activeExam.userAnswers[idx];
+        const isCorrect = userChoice === q.shuffledCorrectIndex;
+        if (isCorrect) {
+          correctCount += 1;
+          appState.solvedMcqs[q.id] = true;
+        } else {
+          wrongCount += 1;
+          if (!appState.mistakeBank.includes(q.id)) {
+            appState.mistakeBank.push(q.id);
+          }
+        }
+        return {
+          ...q,
+          userChoice,
+          isCorrect
+        };
+      });
+
+      const total = activeExam.questions.length;
+      const score10 = ((correctCount / total) * 10).toFixed(2);
+
+      appState.examHistory.unshift({
+        date: new Date().toISOString(),
+        score: score10,
+        correct: correctCount,
+        total
+      });
+      if (appState.examHistory.length > 20) appState.examHistory.length = 20;
+
+      saveState();
+      updateHeaderAndProgress();
+
+      lastExamResult = {
+        score10,
+        correctCount,
+        wrongCount,
+        total,
+        timeTakenStr,
+        items: detailedItems
+      };
+      examReviewFilter = "all";
+      renderExamResultScreen();
+    }
+
+    function setExamReviewFilter(filter) {
+      examReviewFilter = filter;
+      renderExamResultScreen();
+    }
+
+    function renderExamResultScreen() {
+      if (!lastExamResult) return;
+      document.getElementById("exam-setup-view").classList.add("hidden");
+      document.getElementById("exam-active-view").classList.add("hidden");
+      const resEl = document.getElementById("exam-result-view");
+      resEl.classList.remove("hidden");
+
+      const { score10, correctCount, wrongCount, total, timeTakenStr, items } = lastExamResult;
+      const numericScore = parseFloat(score10);
+      let rankBadge = { text: "Cần ôn gấp", cls: "bg-red-500/20 text-red-400 border-red-500/40" };
+      if (numericScore >= 8.5) rankBadge = { text: "Xuất sắc", cls: "bg-green-500/20 text-green-400 border-green-500/40" };
+      else if (numericScore >= 7.0) rankBadge = { text: "Khá / Giỏi", cls: "bg-sky-500/20 text-sky-400 border-sky-500/40" };
+      else if (numericScore >= 5.0) rankBadge = { text: "Đạt yêu cầu", cls: "bg-amber-500/20 text-amber-400 border-amber-500/40" };
+
+      const filteredItems = items.filter((it) => {
+        if (examReviewFilter === "wrong") return !it.isCorrect;
+        if (examReviewFilter === "correct") return it.isCorrect;
+        return true;
+      });
+
+      const letters = ["A", "B", "C", "D"];
+
+      resEl.innerHTML = `
+        <!-- Score Summary Card -->
+        <div class="app-card rounded-2xl p-5 sm:p-7 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-app pb-5">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Kết quả bài thi thử</span>
+              <div class="flex items-baseline gap-3 mt-1">
+                <span class="font-mono text-4xl sm:text-5xl font-extrabold text-main">${score10}</span>
+                <span class="text-lg font-bold text-muted">/ 10 điểm</span>
+                <span class="px-3 py-1 rounded-full text-xs font-bold border ${rankBadge.cls}">${rankBadge.text}</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 text-center">
+              <div class="p-3 rounded-xl bg-green-500/12 border border-green-500/30">
+                <span class="block font-mono text-lg font-extrabold text-green-400">${correctCount}</span>
+                <span class="text-[11px] text-muted">Câu đúng</span>
+              </div>
+              <div class="p-3 rounded-xl bg-red-500/12 border border-red-500/30">
+                <span class="block font-mono text-lg font-extrabold text-red-400">${wrongCount}</span>
+                <span class="text-[11px] text-muted">Câu sai</span>
+              </div>
+              <div class="p-3 rounded-xl app-elevated">
+                <span class="block font-mono text-xs sm:text-sm font-bold text-main pt-1">${timeTakenStr}</span>
+                <span class="text-[11px] text-muted">Thời gian</span>
+              </div>
+            </div>
+          </div>
+
+          ${
+            wrongCount > 0
+              ? `<div class="p-3.5 rounded-xl bg-red-500/12 border border-red-500/35 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+                  <span class="text-red-300 font-semibold">
+                    ⚠ Hệ thống đã tự động lưu <strong>${wrongCount} câu làm sai</strong> vào Kho câu sai (Tab 4).
+                  </span>
+                  <button type="button" onclick="switchTab('tab4')"
+                    class="px-3.5 py-2 rounded-lg bg-red-500 hover:bg-red-400 text-white font-bold text-xs transition">
+                    Cày ngay Kho câu sai →
+                  </button>
+                </div>`
+              : `<div class="p-3.5 rounded-xl bg-green-500/12 border border-green-500/35 text-green-300 text-xs sm:text-sm font-semibold">
+                  🎉 Tuyệt đối hoàn hảo! Bạn không làm sai câu nào trong đề thi này.
+                </div>`
+          }
+
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex gap-1.5 p-1 rounded-xl app-elevated text-xs font-bold">
+              <button type="button" onclick="setExamReviewFilter('all')"
+                class="px-3 py-2 rounded-lg transition ${examReviewFilter === "all" ? "bg-sky-500 text-slate-950" : "text-muted hover:text-main"}">
+                Tất cả (${total})
+              </button>
+              <button type="button" onclick="setExamReviewFilter('wrong')"
+                class="px-3 py-2 rounded-lg transition ${examReviewFilter === "wrong" ? "bg-red-500 text-white" : "text-muted hover:text-main"}">
+                Câu sai (${wrongCount})
+              </button>
+              <button type="button" onclick="setExamReviewFilter('correct')"
+                class="px-3 py-2 rounded-lg transition ${examReviewFilter === "correct" ? "bg-green-500 text-slate-950" : "text-muted hover:text-main"}">
+                Câu đúng (${correctCount})
+              </button>
+            </div>
+
+            <button type="button" onclick="renderTab3Setup()"
+              class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs sm:text-sm transition">
+              + Tạo đề thi mới
+            </button>
+          </div>
+        </div>
+
+        <!-- Detailed Breakdown List -->
+        <div class="space-y-4">
+          ${filteredItems
+            .map((item, idx) => {
+              return `
+                <div class="app-card rounded-2xl p-5 space-y-4 border-l-4 ${
+                  item.isCorrect ? "border-l-green-500" : "border-l-red-500"
+                }">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="text-sm sm:text-base font-bold text-main">
+                      <span class="font-mono text-sky-400 mr-1.5">Câu ${idx + 1}:</span>
+                      ${escapeHtml(item.question)}
+                    </div>
+                    <span class="shrink-0 px-2.5 py-1 rounded-full text-xs font-bold ${
+                      item.isCorrect ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"
+                    }">
+                      ${item.isCorrect ? "Đúng" : item.userChoice === undefined ? "Bỏ trống" : "Sai"}
+                    </span>
+                  </div>
+
+                  <div class="grid grid-cols-1 gap-2 text-xs sm:text-sm">
+                    ${item.shuffledOptions
+                      .map((opt, optIdx) => {
+                        const isCorrectOpt = optIdx === item.shuffledCorrectIndex;
+                        const isUserOpt = optIdx === item.userChoice;
+                        let style = "app-elevated text-muted opacity-80";
+                        let tag = "";
+
+                        if (isCorrectOpt) {
+                          style = "bg-green-500/15 border-green-500 text-green-300 font-semibold opacity-100";
+                          tag = `<span class="ml-auto text-[11px] font-bold text-green-400">✓ Đáp án đúng</span>`;
+                        } else if (isUserOpt && !isCorrectOpt) {
+                          style = "bg-red-500/15 border-red-500 text-red-300 font-semibold opacity-100";
+                          tag = `<span class="ml-auto text-[11px] font-bold text-red-400">✗ Bạn chọn</span>`;
+                        }
+
+                        return `
+                          <div class="p-3 rounded-xl border flex items-center gap-2.5 ${style}">
+                            <span class="font-mono font-bold">${letters[optIdx]}.</span>
+                            <span>${escapeHtml(opt)}</span>
+                            ${tag}
+                          </div>
+                        `;
+                      })
+                      .join("")}
+                  </div>
+
+                  <!-- Explanation & Source Quote -->
+                  <div class="p-4 rounded-xl app-elevated space-y-2.5 text-xs sm:text-sm">
+                    <div>
+                      <span class="font-bold text-sky-400">💡 Giải thích chi tiết:</span>
+                      <div class="mt-1 leading-relaxed text-main">${formatRichText(item.explanation || "Không có giải thích.")}</div>
+                    </div>
+                    <blockquote class="pl-3 border-l-2 border-amber-400 text-xs text-muted italic">
+                      <span class="font-bold not-italic text-amber-400">📜 Trích dẫn chứng minh: </span>
+                      ${escapeHtml(item.source_quote || "Tài liệu học phần")}
+                    </blockquote>
+                  </div>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. TAB 4: KHO CÂU SAI (MISTAKE BANK)
+    // =========================================================================
+    function getMistakeObjects() {
+      const all = getAllMcqsWithChapter();
+      const mistakeSet = new Set(appState.mistakeBank);
+      return all.filter((m) => mistakeSet.has(m.id));
+    }
+
+    function startMistakeDrill(filterChapId = "all") {
+      const mistakes = getMistakeObjects();
+      const scoped = filterChapId === "all" ? mistakes : mistakes.filter((m) => m.chapterId === filterChapId);
+      if (scoped.length === 0) {
+        showToast("Không có câu sai nào trong phạm vi này!", "info");
+        return;
+      }
+
+      const prepared = shuffleArray(scoped).map((q) => {
+        const optObjs = (q.options || []).map((t, i) => ({
+          text: t,
+          isCorrect: i === q.correct_index
+        }));
+        const shuffled = shuffleArray(optObjs);
+        return {
+          ...q,
+          shuffledOptions: shuffled.map((o) => o.text),
+          shuffledCorrectIndex: shuffled.findIndex((o) => o.isCorrect)
+        };
+      });
+
+      mistakePractice = {
+        isActive: true,
+        filterChapId,
+        queue: prepared,
+        currentIndex: 0,
+        selectedOption: null,
+        fixedCount: 0
+      };
+      renderTab4();
+    }
+
+    function exitMistakeDrill() {
+      mistakePractice.isActive = false;
+      renderTab4();
+    }
+
+    function answerMistakeQuestion(optIdx) {
+      if (!mistakePractice.isActive || mistakePractice.selectedOption !== null) return;
+      mistakePractice.selectedOption = optIdx;
+
+      const currentQ = mistakePractice.queue[mistakePractice.currentIndex];
+      const isCorrect = optIdx === currentQ.shuffledCorrectIndex;
+
+      if (isCorrect) {
+        appState.mistakeBank = appState.mistakeBank.filter((id) => id !== currentQ.id);
+        appState.solvedMcqs[currentQ.id] = true;
+        mistakePractice.fixedCount += 1;
+        saveState();
+        updateHeaderAndProgress();
+      }
+
+      renderTab4();
+    }
+
+    function nextMistakeQuestion() {
+      if (mistakePractice.currentIndex < mistakePractice.queue.length - 1) {
+        mistakePractice.currentIndex += 1;
+        mistakePractice.selectedOption = null;
+        renderTab4();
+      } else {
+        mistakePractice.isActive = false;
+        renderTab4();
+        showToast(`Hoàn tất lượt ôn! Đã khắc phục ${mistakePractice.fixedCount} câu sai.`, "success");
+      }
+    }
+
+    function renderTab4() {
+      const container = document.getElementById("mistake-bank-container");
+      const mistakes = getMistakeObjects();
+
+      if (mistakePractice.isActive) {
+        const total = mistakePractice.queue.length;
+        const idx = mistakePractice.currentIndex;
+        const q = mistakePractice.queue[idx];
+        const chosen = mistakePractice.selectedOption;
+        const hasAnswered = chosen !== null;
+        const isCorrect = hasAnswered && chosen === q.shuffledCorrectIndex;
+        const letters = ["A", "B", "C", "D"];
+
+        container.innerHTML = `
+          <div class="app-card rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <button type="button" onclick="exitMistakeDrill()"
+                class="px-3 py-2 rounded-xl app-elevated hover:border-sky-400 text-xs font-bold transition">
+                ← Quay lại Kho câu sai
+              </button>
+              <span class="text-xs sm:text-sm font-bold text-amber-400">
+                Đang cày câu sai: ${idx + 1} / ${total}
+              </span>
+            </div>
+            <span class="text-xs font-mono text-green-400 font-bold">Đã khắc phục: ${mistakePractice.fixedCount} câu</span>
+          </div>
+
+          <div class="app-card rounded-2xl p-5 sm:p-7 space-y-5">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="px-2.5 py-1 rounded-lg bg-red-500/15 text-red-400 font-bold truncate max-w-[280px]">
+                ${escapeHtml(q.chapterTitle)}
+              </span>
+              <span class="text-muted font-mono">${escapeHtml(q.difficulty || "Ôn tập")}</span>
+            </div>
+
+            <div class="text-base sm:text-lg font-bold leading-relaxed text-main">
+              ${formatRichText(q.question)}
+            </div>
+
+            <div class="space-y-3">
+              ${q.shuffledOptions
+                .map((opt, optIdx) => {
+                  let btnCls = "app-elevated border-transparent hover:border-sky-400/60";
+                  let badgeCls = "bg-slate-500/20 text-main";
+
+                  if (hasAnswered) {
+                    if (optIdx === q.shuffledCorrectIndex) {
+                      btnCls = "bg-green-500/15 border-green-500 text-green-300";
+                      badgeCls = "bg-green-500 text-slate-950";
+                    } else if (optIdx === chosen) {
+                      btnCls = "bg-red-500/15 border-red-500 text-red-300";
+                      badgeCls = "bg-red-500 text-white";
+                    } else {
+                      btnCls = "app-elevated border-transparent opacity-50";
+                    }
+                  }
+
+                  return `
+                    <button type="button" onclick="answerMistakeQuestion(${optIdx})" ${hasAnswered ? "disabled" : ""}
+                      class="w-full text-left p-4 rounded-2xl border-2 transition flex items-start gap-3.5 min-h-[56px] ${btnCls}">
+                      <span class="w-8 h-8 rounded-xl flex items-center justify-center font-mono font-bold text-sm shrink-0 ${badgeCls}">
+                        ${letters[optIdx]}
+                      </span>
+                      <span class="text-sm sm:text-base font-medium leading-snug pt-1 flex-1">
+                        ${escapeHtml(opt)}
+                      </span>
+                    </button>
+                  `;
+                })
+                .join("")}
+            </div>
+
+            ${
+              hasAnswered
+                ? `
+                <div class="space-y-4 pt-2">
+                  <div class="p-3.5 rounded-xl border font-bold text-xs sm:text-sm flex items-center gap-2 ${
+                    isCorrect
+                      ? "bg-green-500/15 border-green-500/40 text-green-400"
+                      : "bg-red-500/15 border-red-500/40 text-red-400"
+                  }">
+                    ${
+                      isCorrect
+                        ? "✓ Đã khắc phục! Câu hỏi này đã được tự động xóa khỏi Kho câu sai."
+                        : "✗ Vẫn chưa chính xác — Câu này được giữ lại trong Kho câu sai để bạn ôn tiếp."
+                    }
+                  </div>
+
+                  <div class="p-4 rounded-xl app-elevated space-y-2.5 text-xs sm:text-sm">
+                    <div>
+                      <span class="font-bold text-sky-400">💡 Giải thích:</span>
+                      <div class="mt-1 leading-relaxed text-main">${formatRichText(q.explanation || "")}</div>
+                    </div>
+                    <blockquote class="pl-3 border-l-2 border-amber-400 text-xs text-muted italic">
+                      <span class="font-bold not-italic text-amber-400">📜 Trích dẫn: </span>
+                      ${escapeHtml(q.source_quote || "")}
+                    </blockquote>
+                  </div>
+
+                  <div class="flex justify-end">
+                    <button type="button" onclick="nextMistakeQuestion()"
+                      class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm transition min-h-[48px]">
+                      ${idx < total - 1 ? "Câu sai tiếp theo →" : "Hoàn tất lượt cày"}
+                    </button>
+                  </div>
+                </div>
+              `
+                : ""
+            }
+          </div>
+        `;
+        return;
+      }
+
+      if (mistakes.length === 0) {
+        container.innerHTML = `
+          <div class="app-card rounded-2xl p-8 sm:p-12 text-center space-y-4">
+            <div class="w-16 h-16 rounded-2xl bg-green-500/15 text-green-400 flex items-center justify-center mx-auto">
+              <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+            </div>
+            <h2 class="text-xl font-extrabold">Kho câu sai đang trống sạch!</h2>
+            <p class="text-sm text-muted max-w-md mx-auto">
+              Bạn chưa có câu hỏi nào bị làm sai (hoặc bạn đã khắc phục toàn bộ các câu sai trước đó). Hãy vào Phòng thi thử để kiểm tra kiến thức!
+            </p>
+            <div class="pt-2">
+              <button type="button" onclick="switchTab('tab3')"
+                class="px-6 py-3.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm transition">
+                Vào Phòng thi thử ngay
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const chapters = appState.courseData.chapters || [];
+      const breakdownHtml = chapters
+        .map((chap) => {
+          const count = mistakes.filter((m) => m.chapterId === chap.id).length;
+          return `
+            <div class="p-4 rounded-xl app-elevated flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-sm font-bold truncate text-main">${escapeHtml(chap.title)}</p>
+                <p class="text-xs text-muted mt-0.5">
+                  ${count > 0 ? `<span class="text-red-400 font-bold">${count} câu sai cần khắc phục</span>` : `<span class="text-green-400">Không có câu sai</span>`}
+                </p>
+              </div>
+              ${
+                count > 0
+                  ? `<button type="button" onclick="startMistakeDrill('${escapeHtml(chap.id)}')"
+                      class="shrink-0 px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-400 font-bold text-xs transition">
+                      Cày chương này (${count})
+                    </button>`
+                  : ""
+              }
+            </div>
+          `;
+        })
+        .join("");
+
+      container.innerHTML = `
+        <div class="app-card rounded-2xl p-5 sm:p-7 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-app pb-5">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-red-400">Mistake Bank • Điểm yếu cần vá gấp</span>
+              <h2 class="text-xl sm:text-2xl font-extrabold mt-1">
+                Đang tồn đọng <span class="text-red-400 font-mono">${mistakes.length}</span> câu hỏi từng làm sai
+              </h2>
+              <p class="text-xs sm:text-sm text-muted mt-1">
+                Khi trả lời đúng một câu trong chế độ Cày lại, câu đó sẽ được đánh dấu <strong>Đã khắc phục</strong> và tự động xóa khỏi Kho câu sai.
+              </p>
+            </div>
+
+            <button type="button" onclick="startMistakeDrill('all')"
+              class="w-full sm:w-auto px-6 py-4 rounded-2xl bg-red-500 hover:bg-red-400 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-red-500/20 transition flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+              </svg>
+              <span>Cày lại toàn bộ câu sai (${mistakes.length})</span>
+            </button>
+          </div>
+
+          <div class="space-y-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-muted">Thống kê số lượng câu sai theo từng chương</h3>
+            <div class="grid grid-cols-1 gap-2.5">
+              ${breakdownHtml}
+            </div>
+          </div>
+        </div>
+
+        <div class="app-card rounded-2xl p-5 space-y-3">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-muted">Danh sách câu hỏi đang nằm trong Kho câu sai</h3>
+          <div class="space-y-2.5">
+            ${mistakes
+              .map(
+                (m, i) => `
+                <div class="p-3.5 rounded-xl app-elevated flex items-start justify-between gap-3">
+                  <div class="text-xs sm:text-sm">
+                    <span class="font-mono font-bold text-red-400 mr-1.5">#${i + 1}</span>
+                    <span class="font-semibold text-main">${escapeHtml(m.question)}</span>
+                    <span class="block text-[11px] text-muted mt-1">${escapeHtml(m.chapterTitle)}</span>
+                  </div>
+                </div>
+              `
+              )
+              .join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. JSON IMPORT / EXPORT / SANITIZER MODAL
+    // =========================================================================
+    function openJsonModal() {
+      const feedbackEl = document.getElementById("json-modal-feedback");
+      feedbackEl.classList.add("hidden");
+      const modal = document.getElementById("json-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeJsonModal() {
+      const modal = document.getElementById("json-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function showJsonModalFeedback(msg, isError = false) {
+      const el = document.getElementById("json-modal-feedback");
+      el.textContent = msg;
+      el.className = `rounded-xl p-3 text-xs font-semibold ${
+        isError
+          ? "bg-red-500/15 border border-red-500/40 text-red-400"
+          : "bg-green-500/15 border border-green-500/40 text-green-400"
+      }`;
+      el.classList.remove("hidden");
+    }
+
+    function cleanAndParseNotebookJson(rawString) {
+      if (!rawString || !rawString.trim()) {
+        throw new Error("Nội dung JSON đang trống. Hãy dán chuỗi JSON hoặc chọn file.");
+      }
+
+      let cleaned = rawString.trim();
+      cleaned = cleaned.replace(/^```(?:json|JSON)?\s*/i, "").replace(/\s*```$/i, "").trim();
+
+      let parsed = null;
+      try {
+        parsed = JSON.parse(cleaned);
+      } catch (firstErr) {
+        const firstBrace = cleaned.indexOf("{");
+        const lastBrace = cleaned.lastIndexOf("}");
+        if (firstBrace !== -1 && lastBrace > firstBrace) {
+          let sub = cleaned.slice(firstBrace, lastBrace + 1);
+          sub = sub.replace(/,\s*([}\]])/g, "$1");
+          try {
+            parsed = JSON.parse(sub);
+          } catch (secondErr) {
+            throw new Error("Cú pháp JSON không hợp lệ: " + secondErr.message);
+          }
+        } else {
+          throw new Error("Không tìm thấy cấu trúc đối tượng JSON hợp lệ ({ ... }).");
+        }
+      }
+
+      let coursePayload = parsed.courseData ? parsed.courseData : parsed;
+      let restoredProgress = parsed._crammaster_progress || null;
+
+      if (!coursePayload || typeof coursePayload !== "object") {
+        throw new Error("Dữ liệu JSON không đúng định dạng đối tượng.");
+      }
+      if (!Array.isArray(coursePayload.chapters) || coursePayload.chapters.length === 0) {
+        throw new Error("Thiếu mảng 'chapters' hoặc danh sách chương đang rỗng.");
+      }
+
+      const normalizedChapters = coursePayload.chapters.map((chap, cIdx) => {
+        const chapId = chap.id || `chap_${cIdx + 1}`;
+        const flashcards = Array.isArray(chap.flashcards)
+          ? chap.flashcards.map((fc, fIdx) => ({
+              id: fc.id || `${chapId}_fc_${fIdx + 1}`,
+              front: String(fc.front || ""),
+              back: String(fc.back || ""),
+              source_ref: String(fc.source_ref || "")
+            }))
+          : [];
+
+        const mcqs = Array.isArray(chap.mcqs)
+          ? chap.mcqs
+              .filter((m) => Array.isArray(m.options) && m.options.length >= 2)
+              .map((m, mIdx) => ({
+                id: m.id || `${chapId}_mcq_${mIdx + 1}`,
+                question: String(m.question || ""),
+                options: m.options.map((o) => String(o)),
+                correct_index: typeof m.correct_index === "number" ? m.correct_index : 0,
+                explanation: String(m.explanation || ""),
+                source_quote: String(m.source_quote || ""),
+                difficulty: String(m.difficulty || "Cơ bản")
+              }))
+          : [];
+
+        return {
+          id: chapId,
+          title: String(chap.title || `Chương ${cIdx + 1}`),
+          summary_30s: String(chap.summary_30s || ""),
+          summary_detailed: String(chap.summary_detailed || ""),
+          source_citations: Array.isArray(chap.source_citations) ? chap.source_citations : [],
+          comparisons_and_pitfalls: Array.isArray(chap.comparisons_and_pitfalls) ? chap.comparisons_and_pitfalls : [],
+          flashcards,
+          mcqs
+        };
+      });
+
+      return {
+        courseData: {
+          course_title: String(coursePayload.course_title || "Học phần ôn thi"),
+          chapters: normalizedChapters
+        },
+        restoredProgress
+      };
+    }
+
+    function applyImportedData(rawString) {
+      try {
+        const { courseData, restoredProgress } = cleanAndParseNotebookJson(rawString);
+
+        appState.courseData = courseData;
+        appState.selectedChapterId = courseData.chapters[0].id;
+        appState.flashcardFilter = "all";
+        examConfig.selectedChapterIds = courseData.chapters.map((c) => c.id);
+
+        if (restoredProgress) {
+          appState.chapterStatus = restoredProgress.chapterStatus || {};
+          appState.flashcardMastered = restoredProgress.flashcardMastered || {};
+          appState.solvedMcqs = restoredProgress.solvedMcqs || {};
+          appState.mistakeBank = restoredProgress.mistakeBank || [];
+          if (restoredProgress.examDateTime) appState.examDateTime = restoredProgress.examDateTime;
+        } else {
+          appState.chapterStatus = {};
+          appState.flashcardMastered = {};
+          appState.solvedMcqs = {};
+          appState.mistakeBank = [];
+        }
+
+        lastExamResult = null;
+        mistakePractice.isActive = false;
+
+        saveState();
+        updateHeaderAndProgress();
+        switchTab("tab1");
+        closeJsonModal();
+
+        const totalFc = courseData.chapters.reduce((s, c) => s + c.flashcards.length, 0);
+        const totalMcq = courseData.chapters.reduce((s, c) => s + c.mcqs.length, 0);
+        showToast(
+          `Đã nạp "${courseData.course_title}" (${courseData.chapters.length} chương, ${totalFc} thẻ, ${totalMcq} câu)!`,
+          "success"
+        );
+      } catch (err) {
+        showJsonModalFeedback(err.message, true);
+      }
+    }
+
+    function importJsonFromTextarea() {
+      const raw = document.getElementById("json-paste-input").value;
+      applyImportedData(raw);
+    }
+
+    function handleJsonFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const content = e.target.result;
+        document.getElementById("json-paste-input").value = content;
+        applyImportedData(content);
+        event.target.value = "";
+      };
+      reader.onerror = function () {
+        showJsonModalFeedback("Không thể đọc file JSON từ thiết bị.", true);
+      };
+      reader.readAsText(file, "UTF-8");
+    }
+
+    function exportProgressJson() {
+      const exportPayload = {
+        ...appState.courseData,
+        _crammaster_progress: {
+          exportedAt: new Date().toISOString(),
+          examDateTime: appState.examDateTime,
+          chapterStatus: appState.chapterStatus,
+          flashcardMastered: appState.flashcardMastered,
+          solvedMcqs: appState.solvedMcqs,
+          mistakeBank: appState.mistakeBank
+        }
+      };
+
+      const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const safeSlug = (appState.courseData.course_title || "on-thi")
+        .toLowerCase()
+        .replace(/[^a-z0-9\u00C0-\u1EF9]+/gi, "-")
+        .replace(/^-|-$/g, "");
+      a.href = url;
+      a.download = `crammaster-${safeSlug || "backup"}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("Đã xuất file JSON kèm toàn bộ tiến độ!", "success");
+    }
+
+    function restoreSampleData() {
+      if (!confirm("Khôi phục về dữ liệu mẫu đầy đủ 7 chương 'Pháp luật đại cương (TLAW0111)'? Tiến độ hiện tại sẽ được đặt lại.")) return;
+      appState.courseData = JSON.parse(JSON.stringify(SAMPLE_DATA));
+      appState.selectedChapterId = SAMPLE_DATA.chapters[0].id;
+      appState.chapterStatus = {};
+      appState.flashcardMastered = {};
+      appState.solvedMcqs = {};
+      appState.mistakeBank = [];
+      appState.flashcardFilter = "all";
+      examConfig.selectedChapterIds = SAMPLE_DATA.chapters.map((c) => c.id);
+      lastExamResult = null;
+      mistakePractice.isActive = false;
+
+      saveState();
+      updateHeaderAndProgress();
+      switchTab("tab1");
+      closeJsonModal();
+      showToast("Đã khôi phục dữ liệu mẫu đủ 7 chương Pháp luật đại cương!", "success");
+    }
+
+    function resetAllProgress() {
+      if (!confirm("Xóa toàn bộ tiến độ thuộc chương, kết quả làm đúng và Kho câu sai (giữ nguyên nội dung môn học)?")) return;
+      appState.chapterStatus = {};
+      appState.flashcardMastered = {};
+      appState.solvedMcqs = {};
+      appState.mistakeBank = [];
+      appState.examHistory = [];
+      lastExamResult = null;
+      mistakePractice.isActive = false;
+
+      saveState();
+      updateHeaderAndProgress();
+      switchTab(appState.activeTab);
+      closeJsonModal();
+      showToast("Đã reset toàn bộ tiến độ học tập!", "info");
+    }
+
+    // =========================================================================
+    // 11. GLOBAL KEYBOARD SHORTCUTS (TAB 2 FLASHCARD & TAB 3 EXAM)
+    // =========================================================================
+    document.addEventListener("keydown", (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (!document.getElementById("json-modal").classList.contains("hidden")) return;
+      if (!document.getElementById("exam-date-modal").classList.contains("hidden")) return;
+
+      if (appState.activeTab === "tab2" && !activeExam.isRunning) {
+        if (e.code === "Space") {
+          e.preventDefault();
+          flipFlashcard();
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          handleFlashcardAgain();
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          handleFlashcardRemembered();
+        }
+        return;
+      }
+
+      if (appState.activeTab === "tab3" && activeExam.isRunning) {
+        const keyUpper = e.key.toUpperCase();
+        const optionMap = { "1": 0, "A": 0, "2": 1, "B": 1, "3": 2, "C": 2, "4": 3, "D": 3 };
+        if (optionMap[keyUpper] !== undefined) {
+          const currentQ = activeExam.questions[activeExam.currentIndex];
+          if (currentQ && optionMap[keyUpper] < currentQ.shuffledOptions.length) {
+            e.preventDefault();
+            selectExamOption(optionMap[keyUpper]);
+          }
+        } else if (e.key === "Enter" || e.key === "ArrowRight") {
+          e.preventDefault();
+          if (activeExam.currentIndex < activeExam.questions.length - 1) {
+            goToExamQuestion(activeExam.currentIndex + 1);
+          }
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          if (activeExam.currentIndex > 0) {
+            goToExamQuestion(activeExam.currentIndex - 1);
+          }
+        }
+        return;
+      }
+
+      if (appState.activeTab === "tab4" && mistakePractice.isActive) {
+        const keyUpper = e.key.toUpperCase();
+        const optionMap = { "1": 0, "A": 0, "2": 1, "B": 1, "3": 2, "C": 2, "4": 3, "D": 3 };
+        if (mistakePractice.selectedOption === null && optionMap[keyUpper] !== undefined) {
+          e.preventDefault();
+          answerMistakeQuestion(optionMap[keyUpper]);
+        } else if (mistakePractice.selectedOption !== null && (e.key === "Enter" || e.key === "ArrowRight")) {
+          e.preventDefault();
+          nextMistakeQuestion();
+        }
+      }
+    });
+
+    // =========================================================================
+    // 12. INITIALIZATION
+    // =========================================================================
+    function initApp() {
+      loadState();
+      applyTheme();
+      updateHeaderAndProgress();
+      switchTab(appState.activeTab || "tab1");
+
+      setInterval(() => {
+        updateHeaderAndProgress();
+      }, 15000);
+    }
+
+    window.addEventListener("DOMContentLoaded", initApp);
+  </script>
+</body>
+</html>
